@@ -240,6 +240,46 @@ legend .count{font-family:var(--f-body);font-weight:400;margin-left:6px}
 .dup-r{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .dup-r span{min-width:0;font-weight:700}
 .dup-r .btn{min-height:40px;padding:8px 12px}
+/* giri in zona */
+.tabbar-in{grid-template-columns:repeat(4,1fr)}
+:root{--pv:#2c7a4b;--agz:#d0650a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pv:#6fd39a;--agz:#f59f45}}
+:root[data-theme="dark"]{--pv:#6fd39a;--agz:#f59f45}
+#giri{position:fixed;left:0;right:0;top:var(--toph,64px);bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px));z-index:10;display:flex;flex-direction:column;background:var(--bg)}
+#giriHead{padding-top:8px}
+.g-top{display:flex;gap:10px;align-items:center}
+.g-sw{flex:1;flex-wrap:nowrap}
+.g-sw button{min-height:40px;padding:6px 10px}
+.g-top select{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;min-height:40px;max-width:46%;font-weight:700}
+.g-leg{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.76rem;color:var(--muted);padding:6px 0}
+.g-leg i{display:inline-block;width:16px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
+#giriMap{flex:1;min-height:0;background:#ece8e6}
+.leaflet-container img{max-width:none!important}
+.leaflet-container{font:inherit}
+.leaflet-giriCol-pane,.leaflet-giriCol-pane *,.leaflet-giriSel-pane,.leaflet-giriSel-pane *{pointer-events:none!important}
+.g-status{display:flex;align-items:center;gap:10px;background:var(--e2-bg);color:var(--e2);font-weight:700;font-size:.88rem;padding:8px 16px}
+.g-status.err{background:var(--warn-bg);color:var(--warn)}
+.g-status span{flex:1}
+.g-panel{background:var(--surface);border-top:1px solid var(--line);padding-block:10px;display:flex;flex-direction:column;gap:8px;max-height:55%;overflow-y:auto}
+.g-row{display:flex;gap:10px}
+.g-row .btn.sec{flex:0 0 auto}
+.g-nf{background:var(--warn);color:#fff;border-radius:999px;padding:0 7px;font-size:.8rem;margin-left:4px}
+.g-sum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.g-sum b{font-family:var(--f-display);font-weight:800;font-size:2rem;line-height:1}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 2px}
+.dot.pv{background:var(--pv)} .dot.ag{background:var(--agz)}
+.zst .tot{font-family:var(--f-display);font-weight:800;font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}
+.zst .meta{flex-direction:column;gap:3px}
+.cl{color:var(--fg)}
+.gst{color:var(--muted);white-space:nowrap}
+.hist li .x{display:block}
+.g-leg .g-cat{margin-left:auto;min-height:32px;padding:4px 12px;font-size:.8rem}
+.g-cnt b{color:var(--fg)}
+.cat-if{width:230px;height:150px;overflow:hidden;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#fff}
+.cat-if iframe{width:100%;height:100%;border:0}
+.cat-res{display:flex;flex-direction:column;gap:6px;font-size:1rem}
+.cat-res b{font-size:1.1rem}
+.cat-res .btn{min-height:38px;padding:6px 12px}
 </style>
 
 <header class="top"><div class="top-in gut">
@@ -249,6 +289,7 @@ legend .count{font-family:var(--f-body);font-weight:400;margin-left:6px}
 </div></header>
 
 <main class="gut" id="main"></main>
+<section id="giri" hidden><div id="giriHead" class="gut"></div><div id="giriMap"></div><div id="giriStatus" class="g-status" hidden></div><div id="giriPanel" class="g-panel gut"></div></section>
 
 <button class="fab" id="fab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabTxt">Nuova acquisizione</span></button>
 
@@ -256,6 +297,7 @@ legend .count{font-family:var(--f-body);font-weight:400;margin-left:6px}
   <button class="tab" data-tab="oggi" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Oggi</button>
   <button class="tab" data-tab="acq" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11h5M19.5 8.5v5"/></svg>Acquisizioni</button>
   <button class="tab" data-tab="zone" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-6h6v6"/></svg>Zone</button>
+  <button class="tab" data-tab="giri" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Giri</button>
 </div></nav>
 
 <div id="sheetRoot"></div>
@@ -364,7 +406,7 @@ const C = name => S.test ? "prova_"+name : name;
 let UNSUB=[];
 function subscribe(){
   UNSUB.forEach(u=>{try{u()}catch(e){}}); UNSUB=[];
-  S.acq=[];S.stabili=[];S.loaded={a:false,s:false};
+  S.acq=[];S.stabili=[];S.giri=[];S.geo=new Map();S.loaded={a:false,s:false,g:false,geo:false};
   const db=S.db; if(!db)return;
   UNSUB.push(db.collection(C("acquisizioni")).limit(3000).onSnapshot(snap=>{
     const first=!S.loaded.a; S.acq=snap.docs.map(d=>normA(Object.assign({},d.data(),{id:d.id}))); S.loaded.a=true; render(); refreshSheet(); if(first)maybeAvviso();
@@ -372,6 +414,13 @@ function subscribe(){
   UNSUB.push(db.collection(C("stabili")).limit(3000).onSnapshot(snap=>{
     S.stabili=snap.docs.map(d=>normS(Object.assign({},d.data(),{id:d.id}))); S.loaded.s=true; render(); refreshMore();
   },()=>{S.offline=true;render()}));
+  UNSUB.push(db.collection(C("giri")).onSnapshot(snap=>{
+    S.giri=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id})); S.loaded.g=true; giriOnData();
+  },err=>{S.geoErr=(err&&err.code)||"errore";if(typeof giriPanel==="function")giriPanel()}));
+  /* indirizzi già collocati sulla mappa: archivio comune, anche in modalità prova */
+  UNSUB.push(db.collection("geocache").onSnapshot({includeMetadataChanges:true},snap=>{
+    const m=new Map(); snap.docs.forEach(d=>{const x=d.data();if(x&&x.k)m.set(x.k,x)}); S.geo=m; S.geoErr=""; S.loaded.geo=true; giriOnData();
+  },err=>{S.geoErr=(err&&err.code)||"errore";giriOnData();if(typeof giriPanel==="function")giriPanel()}));
 }
 function setTest(on){
   S.test=on; lsSet("riz-test",on?"1":""); document.documentElement.classList.toggle("is-test",on);
@@ -430,7 +479,7 @@ async function clearTest(){
 }
 async function boot(){
   S.me = lsGet("riz-me");
-  S.tab = ["oggi","acq","zone"].includes(lsGet("riz-tab"))?lsGet("riz-tab"):"oggi";
+  S.tab = ["oggi","acq","zone","giri"].includes(lsGet("riz-tab"))?lsGet("riz-tab"):"oggi";
   try{const c=lsGet("riz-liste");if(c)applyListe(JSON.parse(c))}catch(e){}
   render();
   if(!window.claude||!window.claude.use){S.offline=true;render();return}
@@ -465,8 +514,11 @@ function render(){
   const m=$("#main"); const ae=document.activeElement; const keep = ae&&(ae.id==="q"||ae.id==="zq")?ae.id:"";
   let h = S.offline?`<div class="banner">Non riesco a leggere l'archivio. Controlla la connessione e di aver fatto l'accesso, poi riapri l'app.</div>`:"";
   if(S.test) h+=`<div class="banner testb"><span>Modalità prova: stai usando un archivio separato, i dati veri non vengono toccati.</span><button type="button" class="btn sec" data-testoff>Esci</button></div>`;
-  if(S.tab==="oggi") h+=viewOggi(); else if(S.tab==="acq") h+=viewAcq(); else h+=viewZone();
+  const mapOn=S.tab==="giri"&&S.gv==="mappa";
+  if(S.tab==="oggi") h+=viewOggi(); else if(S.tab==="acq") h+=viewAcq(); else if(S.tab==="giri") h+=mapOn?"":viewGiriStat(); else h+=viewZone();
   m.innerHTML=`<div class="view">${h}</div>`;
+  m.hidden=mapOn; $("#giri").hidden=!mapOn; $("#fab").hidden=S.tab==="giri";
+  if(mapOn)giriShow();
   if(keep){const q=document.getElementById(keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 }
 const loading=()=>`<div class="empty"><p>Carico l'archivio…</p></div>`;
@@ -620,8 +672,15 @@ function selectOf(id,opts,val,ph){
   const list=opts.slice(); if(val&&!list.includes(val))list.push(val);
   return `<select id="${id}"><option value="">${ph||"Scegli…"}</option>${list.map(o=>`<option ${val===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
 }
+const ALTRA="__altra";
+function cittaSel(pfx,val){
+  const list=S.L.citta.slice(); if(val&&!list.includes(val))list.push(val);
+  return `<select id="${pfx}citta"><option value="">Scegli…</option>${list.map(o=>`<option ${val===o?"selected":""}>${esc(o)}</option>`).join("")}<option value="${ALTRA}">Altra località (scrivi tu)…</option></select>
+  <input id="${pfx}cittaAltra" hidden autocomplete="off" placeholder="Scrivi la località" aria-label="Località">`;
+}
+function cittaVal(pfx){const v=val(pfx+"citta");return v===ALTRA?cap(val(pfx+"cittaAltra")):v}
 function addrFields(x,pfx){
-  return `<div class="two"><div class="f"><label for="${pfx}citta">Città</label>${selectOf(pfx+"citta",S.L.citta,x.citta)}</div>
+  return `<div class="two"><div class="f"><label for="${pfx}citta">Città</label>${pfx==="f-"?cittaSel(pfx,x.citta):selectOf(pfx+"citta",S.L.citta,x.citta)}</div>
   <div class="f"><label for="${pfx}zona">Zona</label>${selectOf(pfx+"zona",S.L.zone,x.zona)}</div></div>
   <div class="two" style="grid-template-columns:2.4fr 1fr">
   <div class="f" style="position:relative"><label for="${pfx}via">Via</label><input id="${pfx}via" data-viaq="${pfx}" value="${esc(x.via||"")}" autocomplete="off" placeholder="Scrivi una parola, es. francesco"><div class="sugg" id="${pfx}sugg"></div></div>
@@ -847,6 +906,8 @@ function drawSheet(soft){
       <fieldset class="card"><legend>Account</legend><p class="hint">Hai fatto l'accesso come <b>${esc(window.__userEmail?window.__userEmail():"")}</b>.</p>
       <button class="btn sec" type="button" data-logout>Esci dall'account</button></fieldset>`);
   }
+  else if(SH.type==="tratto"){html=sheetTratto()}
+  else if(SH.type==="geofix"){html=sheetGeofix()}
   r.innerHTML=html;
   if(SH.type==="acqForm")checkDup();
   keep.forEach(([id,v])=>{if(v!=null&&$("#"+id))$("#"+id).value=v});
@@ -887,7 +948,7 @@ function collectAcq(){
   const a=SH.draft;
   Object.assign(a,{ignoto:!!(document.getElementById("f-ignoto")||{}).checked,agente:val("f-agente"),origine:val("f-origine"),nome:val("f-nome"),telefono:val("f-tel"),email:val("f-email"),
     tipoContatto:val("f-tipoc"),gestito:segVal("gestito"),agenziaNome:val("f-agenzia"),agenziaTel:val("f-agtel"),
-    citta:val("f-citta"),zona:val("f-zona"),via:val("f-via"),civico:val("f-civico"),descrizione:txt("f-desc"),
+    citta:cittaVal("f-"),zona:val("f-zona"),via:val("f-via"),civico:val("f-civico"),descrizione:txt("f-desc"),
     note:txt("f-note"),esito:segVal("esito")||a.esito,richiama:val("f-richiama"),cosaInviare:val("f-invia"),pratica:segVal("pratica")||a.pratica});
   return a;
 }
@@ -896,7 +957,7 @@ async function saveAcq(){
   const es=segVal("esito")||esText(1); const gest=segVal("gestito");
   const body={agente:val("f-agente"),origine:val("f-origine"),nome:cap(val("f-nome")),telefono:val("f-tel"),email:val("f-email").toLowerCase(),tipoContatto:val("f-tipoc"),
     gestito:gest,agenziaNome:gest==="Altra agenzia"?cap(val("f-agenzia")):"",agenziaTel:gest==="Altra agenzia"?val("f-agtel"):"",
-    citta:val("f-citta"),zona:val("f-zona"),via:cap(val("f-via")),civico:civN(val("f-civico")),
+    citta:cittaVal("f-"),zona:val("f-zona"),via:cap(val("f-via")),civico:civN(val("f-civico")),
     descrizione:txt("f-desc"),note:txt("f-note"),esito:es,richiama:needsRich(es)?val("f-richiama"):"",cosaInviare:esNum(es)===2?val("f-invia"):"",
     pratica:segVal("pratica")||"Aperta",foto:(SH.draft.foto||[]).slice(0,40),aggDa:"app"};
   body.stabile=chiave(body);
@@ -905,7 +966,8 @@ async function saveAcq(){
   if(body.ignoto){body.nome="";body.telefono="";body.email="";
     if(!body.via&&!body.descrizione){toast("Senza dati del cliente servono almeno la via o una descrizione");return}}
   else if(!body.nome&&!body.telefono){toast("Inserisci nome o telefono, oppure spunta \"Non conosco nome e dati\"");return}
-  if(body.via&&body.civico&&(!body.citta||!body.zona)){toast("Scegli città e zona: servono per collegare lo stabile");return}
+  if(val("f-citta")===ALTRA&&!body.citta){toast("Scrivi il nome della località");return}
+  if(body.via&&body.civico&&(!body.citta||(!body.zona&&S.L.citta.includes(body.citta)))){toast("Scegli città e zona: servono per collegare lo stabile");return}
   if(needsRich(es)&&!body.richiama){toast("Con questo esito serve la data del promemoria");return}
   if(!S.db){toast("Archivio non raggiungibile: dati non salvati");return}
   const now=new Date().toISOString();
@@ -977,10 +1039,491 @@ function openCiv(citta,zona,via,civ){
 }
 function newAcqDraft(x){return Object.assign({esito:esText(1),richiama:todayISO(1),agente:S.me,pratica:"Aperta"},x||{})}
 
+/* ---------- giri in zona: mappa delle strade e statistiche per zona ---------- */
+/* Le strade arrivano da OpenStreetMap, divise in tratti da incrocio a incrocio.
+   Un tratto è "fatto" quando: c'è in un giro salvato, oppure ci sta un'acquisizione presa in zona,
+   oppure ci sta uno stabile censito. Il colore dice quanti giorni sono passati dall'ultima volta. */
+const GIRI_BBOX=[42.39,14.10,42.53,14.31];   /* sud, ovest, nord, est: Montesilvano, Spoltore, Pescara, S.G. Teatino, Francavilla */
+const GIRI_HW="primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|primary_link|secondary_link|tertiary_link|road";
+const STRADE_VER="1", STRADE_MAXAGE=120*864e5;
+const GIRI_SOGLIE=[[14,"#163f8c","Ultime 2 settimane"],[30,"#3d7bd4","Da 2 settimane a 1 mese"],[60,"#93bdf0","Da 1 a 2 mesi"]];
+const GIRI_GRIGIO="#9d9798", GIRI_SEL="#e8590c";
+const CATS=["Vendita residenziale","Vendita commerciale","Affitto residenziale","Affitto commerciale"];
+S.gv = lsGet("riz-gv")==="stat"?"stat":"mappa";
+S.gp = lsGet("riz-gp")==="60"?60:30;
+S.ga = ""; S.gcat=false; S.gvia=lsGet("riz-gvia")!=="0"; S.giri=[]; S.geo=new Map(); S.gmode=""; S.gsel=new Set(); S.gassign=null;
+const G={map:null,base:null,col:null,selL:null,segs:null,byName:null,loading:false,building:false,geoBusy:false,geoTried:new Set(),status:"",statusErr:false,paintT:0};
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const inZona=a=>/persona|territorio|\bzona\b/i.test(a.origine||"");
+const daRemoto=a=>!!norm(a.origine)&&!inZona(a);
+const isAgenzia=a=>a.gestito==="Altra agenzia"||(!a.gestito&&!!norm(a.agenziaNome));
+function catOf(a){const t=key(a.tipoContatto);return CATS.find(c=>key(c)===t)||"Altro"}
+const giriAgOk=who=>!S.ga||who===S.ga;
+function agoTxt(n){return n<=0?"oggi":n===1?"ieri":`${n} giorni fa`}
+
+/* nomi delle vie confrontabili: minuscolo, senza accenti, abbreviazioni sciolte */
+const ABBR=[[/\bv\.?\s*le\b\.?/g,"viale"],[/\bp\.?\s*z?za\b\.?/g,"piazza"],[/\bc\.?\s*so\b\.?/g,"corso"],[/\bl\.?\s*go\b\.?/g,"largo"],[/\bv\.?\s*lo\b\.?/g,"vicolo"],[/\bstr\.(?=\s|$)/g,"strada"],[/\bv\.\s*/g,"via "],[/\bs\.\s*/g,"san "]];
+function normVia(v){let s=String(v||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[’']/g," ");ABBR.forEach(([r,t])=>{s=s.replace(r,t+" ")});return s.replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+const TIPIVIA=new Set("via viale piazza piazzale corso largo vicolo strada contrada traversa lungomare circonvallazione rotonda salita vico".split(" "));
+const viaTok=v=>normVia(v).split(" ").filter(w=>w.length>=2&&!TIPIVIA.has(w));
+function stessaVia(a,b){const x=viaTok(a),y=viaTok(b);if(!x.length||!y.length)return false;return x.every(w=>y.includes(w))||y.every(w=>x.includes(w))}
+const civNum=c=>String(c||"").toUpperCase().replace(/\s+/g,"");
+function geoKey(x){return `${normVia(x.via)}|${civNum(x.civico)}|${key(norm(x.citta)||"Pescara")}`}
+function hashK(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return "g"+(h>>>0).toString(36)+"-"+s.length.toString(36)}
+const geoOf=x=>x&&x.via?S.geo.get(geoKey(x)):null;
+
+/* ---- archivio delle strade sul telefono (IndexedDB: niente limiti di spazio come localStorage) ---- */
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("riz",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbGet(k){try{const db=await idb();return await new Promise(res=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+async function idbSet(k,v){try{const db=await idb();await new Promise(res=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=res;t.onerror=res})}catch(e){}}
+
+function loadLeaflet(){
+  if(window.L&&window.L.map)return Promise.resolve();
+  if(loadLeaflet.p)return loadLeaflet.p;
+  const bases=["https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/","https://unpkg.com/leaflet@1.9.4/dist/"];
+  const one=b=>new Promise((res,rej)=>{
+    const css=document.createElement("link");css.rel="stylesheet";css.href=b+"leaflet.css";document.head.appendChild(css);
+    const s=document.createElement("script");s.src=b+"leaflet.js";s.onload=()=>res();s.onerror=()=>{css.remove();s.remove();rej(new Error("leaflet"))};document.head.appendChild(s);
+  });
+  loadLeaflet.p=one(bases[0]).catch(()=>one(bases[1])).catch(e=>{loadLeaflet.p=null;throw e});
+  return loadLeaflet.p;
+}
+
+async function scaricaStrade(){
+  const [s,w,n,e]=GIRI_BBOX;
+  const q=`[out:json][timeout:180];way["highway"~"^(${GIRI_HW})$"]["area"!="yes"](${s},${w},${n},${e});out body geom qt;`;
+  const urls=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+  let last;
+  for(const u of urls){
+    try{
+      const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      const j=await r.json(); if(!j.elements||!j.elements.length)throw new Error("vuoto");
+      return elaboraStrade(j.elements);
+    }catch(err){last=err}
+  }
+  throw last;
+}
+/* ogni via di OSM viene spezzata nei punti in cui incrocia un'altra strada */
+function elaboraStrade(ways){
+  const cnt=new Map();
+  ways.forEach(w=>(w.nodes||[]).forEach(id=>cnt.set(id,(cnt.get(id)||0)+1)));
+  const segs=[];
+  ways.forEach(w=>{
+    const nd=w.nodes,g=w.geometry; if(!nd||!g||nd.length<2||g.length!==nd.length||g.some(p=>!p))return;
+    const name=(w.tags&&(w.tags.name||w.tags.ref))||"";
+    let st=0;
+    for(let i=1;i<nd.length;i++){
+      if(i===nd.length-1||cnt.get(nd[i])>1){
+        const p=[];for(let k=st;k<=i;k++)p.push([Math.round(g[k].lat*1e5),Math.round(g[k].lon*1e5)]);
+        segs.push({id:w.id+"-"+nd[st]+"-"+nd[i],n:name,p}); st=i;
+      }
+    }
+  });
+  return {v:STRADE_VER,t:Date.now(),segs};
+}
+
+/* ---- vista mappa ---- */
+function giriTopH(){const t=$(".top");if(t)document.documentElement.style.setProperty("--toph",Math.round(t.getBoundingClientRect().bottom)+"px")}
+function giriAgSelect(){return `<select data-gag aria-label="Agente"><option value="">Tutti gli agenti</option>${S.L.agenti.map(a=>`<option ${S.ga===a?"selected":""}>${esc(a)}</option>`).join("")}</select>`}
+function giriSwitch(){return `<div class="g-top"><div class="seg g-sw"><button type="button" data-gv="mappa" aria-pressed="${S.gv==="mappa"}">Mappa</button><button type="button" data-gv="stat" aria-pressed="${S.gv==="stat"}">Statistiche</button></div>${giriAgSelect()}</div>`}
+function giriShow(){
+  const box=$("#giri"); if(!box)return;
+  giriTopH();
+  $("#giriHead").innerHTML=giriSwitch()+`<div class="g-leg">${GIRI_SOGLIE.map(s=>`<span><i style="background:${s[1]}"></i>${s[2]}</span>`).join("")}<span><i style="background:${GIRI_GRIGIO};opacity:.6"></i>Oltre 2 mesi o mai</span><button type="button" class="chip g-cat" data-gcat aria-pressed="${S.gcat}">Catasto</button></div>`;
+  if(!G.map)giriMapInit(); else {G.map.invalidateSize();giriPaintSoon()}
+  if(!S.gmode||!$("#giriPanel").innerHTML)giriPanel();
+  giriStatusDraw();
+}
+function giriStatus(msg,err){G.status=msg||"";G.statusErr=!!err;giriStatusDraw()}
+function giriStatusDraw(){const e=$("#giriStatus");if(!e)return;e.hidden=!G.status;e.classList.toggle("err",G.statusErr);
+  e.innerHTML=G.status?`<span>${esc(G.status)}</span>${G.statusErr?`<button class="btn sec" type="button" data-gretry>Riprova</button>`:""}`:""}
+
+async function giriMapInit(){
+  if(G.map||G.loading)return; G.loading=true; giriStatus("Carico la mappa…");
+  try{await loadLeaflet()}catch(e){G.loading=false;giriStatus("Non riesco a caricare la mappa. Controlla la connessione.",true);return}
+  let v=null; try{v=JSON.parse(lsGet("riz-gview"))}catch(e){}
+  if(!v||!v.c)v={c:[42.4618,14.2140],z:15};
+  const map=L.map("giriMap",{minZoom:12,maxZoom:20,maxBounds:[[42.30,13.95],[42.62,14.45]],zoomControl:true}).setView(v.c,v.z);
+  /* sfondo: OpenStreetMap; se non risponde, si passa da soli alla mappa di riserva (Esri) */
+  const SFONDI=[
+    ["https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}],
+    ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,maxNativeZoom:19,attribution:'Sfondo &copy; Esri &middot; Strade &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}]
+  ];
+  const sfondo=i=>{const t=L.tileLayer(SFONDI[i][0],SFONDI[i][1]);let ok=0,ko=0;
+    t.on("tileload",()=>{ok++});
+    t.on("tileerror",()=>{ko++;if(!ok&&ko>=4&&i+1<SFONDI.length){map.removeLayer(t);sfondo(i+1)}});
+    t.addTo(map)};
+  sfondo(0);
+  map.on("moveend",()=>{const c=map.getCenter();lsSet("riz-gview",JSON.stringify({c:[c.lat,c.lng],z:map.getZoom()}))});
+  map.createPane("giriBase").style.zIndex=410; map.createPane("giriCol").style.zIndex=420; map.createPane("giriSel").style.zIndex=430;
+  G.rBase=L.canvas({pane:"giriBase",tolerance:12,padding:.4}); G.rCol=L.canvas({pane:"giriCol",padding:.4}); G.rSel=L.canvas({pane:"giriSel",padding:.4});
+  G.map=map; G.loading=false;
+  map.createPane("catPane").style.zIndex=405;
+  map.on("click",e=>{if(S.gcat&&!S.gmode)catInfo(e.latlng)});
+  map.on("zoomend",()=>{if(S.gcat)catHint()});
+  if(S.gcat)catOn(true);
+  if(S.gassign&&S.gassign.lat)map.setView([S.gassign.lat,S.gassign.lon],17);
+  await giriLoadStrade(false);
+}
+async function giriLoadStrade(force){
+  if(G.building)return; G.building=true;
+  try{
+    let d=force?null:await idbGet("strade");
+    if(!d||d.v!==STRADE_VER||Date.now()-d.t>STRADE_MAXAGE){
+      const old=d;
+      giriStatus("Scarico le strade della zona: solo la prima volta, può volerci un minuto…");
+      try{d=await scaricaStrade();await idbSet("strade",d)}
+      catch(e){ if(!old){giriStatus("Non riesco a scaricare le strade. Controlla la connessione e tocca Riprova.",true);return} d=old }
+    }
+    giriBuild(d);
+  } finally { G.building=false }
+}
+function giriBuild(d){
+  if(!G.map)return;
+  if(G.base){G.map.removeLayer(G.base);G.map.removeLayer(G.col);G.map.removeLayer(G.selL)}
+  G.segs=new Map(); G.byName=new Map(); const lines=[];
+  d.segs.forEach(s=>{
+    const ll=s.p.map(p=>[p[0]/1e5,p[1]/1e5]); const o={id:s.id,n:s.n,ll}; G.segs.set(s.id,o);
+    const k=normVia(s.n); if(k){if(!G.byName.has(k))G.byName.set(k,[]);G.byName.get(k).push(o)}
+    const pl=L.polyline(ll,{renderer:G.rBase,color:GIRI_GRIGIO,weight:3,opacity:.55}); pl._sid=s.id; lines.push(pl);
+  });
+  G.base=L.featureGroup(lines).addTo(G.map); G.base.on("click",e=>{if(S.gcat&&!S.gmode){if(e.latlng)catInfo(e.latlng);return}if(e.layer&&e.layer._sid)giriTap(e.layer._sid)});
+  G.col=L.layerGroup().addTo(G.map); G.selL=L.layerGroup().addTo(G.map);
+  giriStatus(""); giriPaint(); giriGeoQueue();
+}
+
+/* tutti i passaggi registrati, tratto per tratto */
+function giriEventi(){
+  const ev=[];
+  S.giri.forEach(g=>{if(g.data)(g.tratti||[]).forEach(t=>ev.push({seg:t,d:String(g.data).slice(0,10),who:g.agente||"",k:"giro",g}))});
+  S.acq.forEach(a=>{if(!inZona(a)||!a.creato)return;const geo=geoOf(a);if(geo&&geo.seg)ev.push({seg:geo.seg,d:String(a.creato).slice(0,10),who:a.agente||"",k:"acq",a})});
+  S.stabili.forEach(s=>{if(!s.aggiornato)return;const geo=geoOf(s);if(geo&&geo.seg)ev.push({seg:geo.seg,d:String(s.aggiornato).slice(0,10),who:s.agente||"",k:"stab",s})});
+  return ev;
+}
+function giriColore(n){for(const s of GIRI_SOGLIE)if(n<=s[0])return s[1];return null}
+function giriPaintSoon(){clearTimeout(G.paintT);G.paintT=setTimeout(giriPaint,150)}
+function giriPaint(){
+  if(!G.col||!G.segs)return;
+  G.col.clearLayers();
+  const last=new Map();
+  giriEventi().forEach(e=>{if(!giriAgOk(e.who))return;const c=last.get(e.seg);if(!c||e.d>c)last.set(e.seg,e.d)});
+  const t=todayISO();
+  last.forEach((d,id)=>{const s=G.segs.get(id);if(!s)return;const c=giriColore(days(d,t));if(!c)return;
+    L.polyline(s.ll,{renderer:G.rCol,color:c,weight:6,opacity:.95,interactive:false}).addTo(G.col)});
+  giriPaintSel(); if(!S.gmode)giriPanel();
+}
+function viaCands(via,road){
+  if(!G.byName)return[];
+  if(road&&G.byName.has(normVia(road)))return G.byName.get(normVia(road));
+  const out=[];G.byName.forEach((arr,k)=>{if(stessaVia(via,k))out.push(...arr)});return out;
+}
+function giriPaintSel(){
+  if(!G.selL)return; G.selL.clearLayers();
+  if(S.gmode==="segna")S.gsel.forEach(id=>{const s=G.segs.get(id);if(s)L.polyline(s.ll,{renderer:G.rSel,color:GIRI_SEL,weight:8,opacity:.9,interactive:false}).addTo(G.selL)});
+  if(S.gmode==="assign"&&S.gassign){
+    if(!S.gassign.cands&&G.segs){S.gassign.cands=viaCands(S.gassign.via,S.gassign.road);
+      if(!S.gassign.lat&&S.gassign.cands.length&&G.map){G.map.fitBounds(L.latLngBounds(S.gassign.cands.flatMap(s=>s.ll)),{maxZoom:17,padding:[20,20]})}}
+    (S.gassign.cands||[]).forEach(s=>L.polyline(s.ll,{renderer:G.rSel,color:GIRI_SEL,weight:7,opacity:.6,dashArray:"6 8",interactive:false}).addTo(G.selL));
+  }
+}
+function giriPanel(){
+  const p=$("#giriPanel"); if(!p)return;
+  if(S.gmode==="segna"){
+    const zLast=lsGet("riz-gzona");
+    p.innerHTML=`<div class="grow"><b id="g-cnt">${giriCntTxt()}</b><button type="button" class="chip" data-gvia aria-pressed="${S.gvia}" style="min-height:34px;padding:4px 12px">Via intera</button></div>
+      <p class="hint" id="g-vhint">${S.gvia?"Un tocco seleziona tutta la via fino in fondo. Spegni «Via intera» per scegliere un tratto alla volta.":"Un tocco seleziona un solo tratto, da incrocio a incrocio."} Puoi scegliere anche una data passata.</p>
+      ${S.me?"":`<p class="hint" style="color:var(--warn);font-weight:700">Prima tocca "Chi sei?" in alto e scegli il tuo nome.</p>`}
+      <div class="two"><div class="f"><label for="g-data">Data</label><input id="g-data" type="date" value="${todayISO()}" max="${todayISO()}"></div>
+      <div class="f"><label for="g-zona">Zona</label>${selectOf("g-zona",S.L.zone,zLast)}</div></div>
+      <div class="f"><input id="g-note" placeholder="Note (facoltative)" autocomplete="off" aria-label="Note"></div>
+      <div class="g-row"><button class="btn sec" type="button" data-gannulla>Annulla</button><button class="btn pri" type="button" data-gsalva>Salva giro</button></div>`;
+  } else if(S.gmode==="assign"&&S.gassign){
+    p.innerHTML=`<p style="margin:0"><b>Tocca il tratto di strada dove si trova</b><br>${esc(S.gassign.label)}</p>
+      <p class="hint">Le strade tratteggiate in arancione sono quelle con un nome simile.</p>
+      <div class="g-row"><button class="btn sec" type="button" data-gannulla>Annulla</button></div>`;
+  } else {
+    const nf=S.loaded.a&&S.loaded.s&&S.loaded.geo?giriDaSistemare().length:0;
+    p.innerHTML=`<div class="g-row"><button class="btn pri" type="button" data-gsegna>Segna i tratti fatti</button>${nf?`<button class="btn sec" type="button" data-gfix>Da sistemare <b class="g-nf">${nf}</b></button>`:""}</div>
+      <p class="hint">${S.gcat?"Catasto acceso: tocca un immobile per vedere foglio e particella.":"Tocca una strada per vedere quando è stata fatta e da chi."}</p>${giriContaHTML()}`;
+  }
+}
+function giriContaHTML(){
+  if(S.geoErr)return `<p class="hint" style="color:var(--warn);font-weight:700">L'archivio della mappa non risponde (${esc(S.geoErr)}). Avvisa chi gestisce l'app.</p>`;
+  if(!S.loaded.a||!S.loaded.s||!S.loaded.geo)return `<p class="hint">Carico gli indirizzi…</p>`;
+  const c=giriIndirizzi(); if(!c.tot)return `<p class="hint">Nessuna acquisizione in zona o stabile con indirizzo da mettere sulla mappa.</p>`;
+  return `<p class="hint g-cnt">Indirizzi: <b>${c.ok}</b> sulla mappa${c.fix?` · <b>${c.fix}</b> da sistemare`:""}${c.att?` · <b>${c.att}</b> in attesa`:""}</p>`;
+}
+const giriCntTxt=()=>{const n=S.gsel.size;return n?`${n} tratt${n===1?"o":"i"} selezionat${n===1?"o":"i"}`:"Nessun tratto selezionato"};
+function giriTap(id){
+  if(S.gcat&&!S.gmode)return;
+  if(S.gmode==="segna"){const grp=S.gvia?viaIntera(id):[id];const tog=!S.gsel.has(id);grp.forEach(x=>tog?S.gsel.add(x):S.gsel.delete(x));giriPaintSel();const c=$("#g-cnt");if(c)c.textContent=giriCntTxt();return}
+  if(S.gmode==="assign"){giriAssegna(id);return}
+  openSheet({type:"tratto",id});
+}
+/* tutti i tratti collegati con lo stesso nome (la via intera, non le omonime in altri comuni) */
+function viaIntera(id){
+  const s0=G.segs.get(id); if(!s0||!s0.n)return[id];
+  const same=G.byName.get(normVia(s0.n))||[s0];
+  const k=p=>p[0].toFixed(5)+","+p[1].toFixed(5);
+  const ends=new Map(); same.forEach(s=>[k(s.ll[0]),k(s.ll[s.ll.length-1])].forEach(e=>{if(!ends.has(e))ends.set(e,[]);ends.get(e).push(s)}));
+  const out=new Set([id]), q=[s0];
+  while(q.length){const s=q.pop();[k(s.ll[0]),k(s.ll[s.ll.length-1])].forEach(e=>(ends.get(e)||[]).forEach(t=>{if(!out.has(t.id)){out.add(t.id);q.push(t)}}))}
+  return[...out];
+}
+function giriModo(m,sel){S.gmode=m;S.gsel=new Set(sel||[]);if(m!=="assign")S.gassign=null;giriPanel();giriPaintSel()}
+async function giriSalva(){
+  if(!S.gsel.size){toast("Tocca almeno un tratto di strada");return}
+  if(!S.me){toast("Tocca \"Chi sei?\" in alto e scegli il tuo nome");return}
+  const data=val("g-data")||todayISO(); if(data>todayISO()){toast("La data non può essere nel futuro");return}
+  const zona=val("g-zona"), note=txt("g-note");
+  if(!S.db){toast("Archivio non raggiungibile: giro non salvato");return}
+  const body={data,agente:S.me,zona,note,tratti:[...S.gsel],n:S.gsel.size,creato:new Date().toISOString()};
+  if(await save(S.db.collection(C("giri")).doc(),body)){if(zona)lsSet("riz-gzona",zona);giriModo("");giriPaint();toast(`Giro salvato: ${body.n} tratt${body.n===1?"o":"i"}`)}
+}
+async function giriTogli(gid,seg){
+  const g=S.giri.find(x=>x.id===gid); if(!g||!S.db)return;
+  const tr=(g.tratti||[]).filter(t=>t!==seg); const ref=S.db.collection(C("giri")).doc(gid);
+  try{ if(tr.length) await window.__wt(ref.update({tratti:tr,n:tr.length})); else await window.__wt(ref.delete()); toast("Tratto tolto dal giro") }
+  catch(e){toast("Modifica non riuscita")}
+}
+
+/* ---- indirizzi sulla mappa: acquisizioni prese in zona e stabili censiti ---- */
+function giriDaSistemare(){
+  const out=[],seen=new Set();
+  const add=(x,kind)=>{if(!norm(x.via))return;const k=geoKey(x);if(seen.has(k))return;const g=S.geo.get(k);if(!g||g.seg)return;seen.add(k);out.push({k,x,kind,g})};
+  S.acq.filter(inZona).forEach(a=>add(a,"acq")); S.stabili.forEach(s=>add(s,"stab"));
+  return out.sort((a,b)=>cap(a.x.via).localeCompare(cap(b.x.via),"it")||(parseInt(a.x.civico)||0)-(parseInt(b.x.civico)||0));
+}
+function distM(lat,lon,ll){
+  const kx=Math.cos(lat*Math.PI/180)*111320, ky=110540; let best=Infinity;
+  for(let i=0;i<ll.length-1;i++){
+    const ax=(ll[i][1]-lon)*kx, ay=(ll[i][0]-lat)*ky, bx=(ll[i+1][1]-lon)*kx, by=(ll[i+1][0]-lat)*ky;
+    const dx=bx-ax, dy=by-ay, l2=dx*dx+dy*dy; let t=l2?-(ax*dx+ay*dy)/l2:0; t=Math.max(0,Math.min(1,t));
+    const px=ax+t*dx, py=ay+t*dy; best=Math.min(best,Math.hypot(px,py));
+  }
+  return best;
+}
+function nearestSeg(lat,lon,road){
+  const named=road&&G.byName.get(normVia(road));
+  const pool=named&&named.length?named:[...G.segs.values()], max=named&&named.length?150:50;
+  let best=null,bd=Infinity; pool.forEach(s=>{const d=distM(lat,lon,s.ll);if(d<bd){bd=d;best=s}});
+  return bd<=max?best:null;
+}
+/* due servizi gratuiti per trovare gli indirizzi: Nominatim e, se non risponde, Photon */
+async function cercaNominatim(q){
+  const [s,w,n,e]=GIRI_BBOX;
+  const u=`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=it&accept-language=it&bounded=1&viewbox=${w},${n},${e},${s}&q=`+encodeURIComponent(q);
+  const r=await fetch(u,{headers:{Accept:"application/json"}}); if(!r.ok)throw new Error("nominatim "+r.status);
+  return (await r.json()).map(o=>({lat:+o.lat,lon:+o.lon,road:(o.address&&o.address.road)||"",hn:(o.address&&o.address.house_number)||"",name:o.name||""}));
+}
+async function cercaPhoton(q){
+  const [s,w,n,e]=GIRI_BBOX;
+  const u=`https://photon.komoot.io/api/?limit=5&lat=42.46&lon=14.21&bbox=${w},${s},${e},${n}&q=`+encodeURIComponent(q);
+  const r=await fetch(u); if(!r.ok)throw new Error("photon "+r.status);
+  return ((await r.json()).features||[]).map(f=>{const p=f.properties||{},c=(f.geometry&&f.geometry.coordinates)||[];
+    return {lat:+c[1],lon:+c[0],road:p.street||(p.osm_key==="highway"?p.name:"")||"",hn:p.housenumber||"",name:p.name||""}});
+}
+async function geocode(x){
+  const num=(String(x.civico||"").match(/\d+/)||[""])[0], citta=norm(x.citta)||"Pescara";
+  const q=`${normVia(x.via)}${num?" "+num:""}, ${citta}`;
+  let raw; try{raw=await cercaNominatim(q)}catch(e){raw=await cercaPhoton(q)}
+  const arr=raw.filter(o=>isFinite(o.lat)&&isFinite(o.lon)&&(!o.road||stessaVia(x.via,o.road)));
+  if(!arr.length)return{stato:"no",seg:"",lat:null,lon:null,road:""};
+  const hn=o=>(String(o.hn||"").match(/\d+/)||[""])[0];
+  const best=num?arr.find(o=>hn(o)===num):null, any=best||arr.find(o=>o.road)||arr[0];
+  const road=any.road||any.name||"";
+  if(best){const sg=nearestSeg(any.lat,any.lon,road);if(sg)return{stato:"ok",seg:sg.id,lat:any.lat,lon:any.lon,road}}
+  /* civico non trovato: se la via è corta (1 o 2 tratti) la si colloca lo stesso */
+  const tr=road&&G.byName.get(normVia(road));
+  if(tr&&tr.length<=2){const sg=nearestSeg(any.lat,any.lon,road);if(sg)return{stato:"ok",seg:sg.id,lat:any.lat,lon:any.lon,road,approx:true}}
+  return{stato:"via",seg:"",lat:any.lat,lon:any.lon,road};
+}
+function giriIndirizzi(){
+  const ks=new Map();
+  const add=x=>{if(norm(x.via))ks.set(geoKey(x),1)};
+  S.acq.filter(inZona).forEach(add); S.stabili.forEach(add);
+  let ok=0,fix=0,att=0; ks.forEach((v,k)=>{const g=S.geo.get(k);if(!g)att++;else if(g.seg)ok++;else fix++});
+  return {tot:ks.size,ok,fix,att};
+}
+async function giriGeoQueue(){
+  if(G.geoBusy||!G.segs||!S.db||!S.loaded.a||!S.loaded.s||!S.loaded.geo)return;
+  const todo=[],seen=new Set();
+  const add=x=>{if(!norm(x.via))return;const k=geoKey(x);if(seen.has(k)||S.geo.has(k)||G.geoTried.has(k))return;seen.add(k);todo.push(x)};
+  S.acq.filter(inZona).forEach(add); S.stabili.forEach(add);
+  if(!todo.length)return;
+  G.geoBusy=true; let errore="";
+  try{
+    for(let i=0;i<todo.length;i++){
+      if(S.tab!=="giri"||S.gv!=="mappa")break;
+      const x=todo[i], k=geoKey(x);
+      giriStatus(`Colloco gli indirizzi sulla mappa: ${i+1} di ${todo.length}…`);
+      const ref=S.db.collection("geocache").doc(hashK(k));
+      try{const ex=await ref.get({source:"server"});if(ex.exists){G.geoTried.add(k);continue}}
+      catch(e){errore="Non riesco a raggiungere l'archivio: controlla la connessione.";break}
+      let res; try{res=await geocode(x)}
+      catch(e){errore="Il servizio che trova gli indirizzi non risponde in questo momento.";break}
+      try{await window.__wt(ref.set(Object.assign({k,via:cap(x.via),civico:civN(x.civico),citta:norm(x.citta)||"Pescara",t:new Date().toISOString()},res)))}
+      catch(e){errore="Non riesco a salvare gli indirizzi nell'archivio.";break}
+      G.geoTried.add(k);
+      await sleep(1100);
+    }
+  } finally { G.geoBusy=false; giriStatus(errore,!!errore); giriPaintSoon() }
+}
+function giriAssegnaStart(k){
+  const it=giriDaSistemare().find(o=>o.k===k)||{x:S.geo.get(k)||{},g:S.geo.get(k)||{}};
+  const x=it.x, g=it.g||{};
+  S.gassign={k,via:cap(x.via),civico:civN(x.civico),citta:norm(x.citta)||"Pescara",road:g.road||"",lat:g.lat||null,lon:g.lon||null,label:`${cap(x.via)} ${civN(x.civico)}`.trim()+(norm(x.citta)&&norm(x.citta)!=="Pescara"?" · "+norm(x.citta):"")};
+  closeSheet(); S.tab="giri"; S.gv="mappa"; lsSet("riz-tab","giri"); lsSet("riz-gv","mappa");
+  S.gmode="assign"; S.gsel=new Set(); render();
+  if(G.map&&S.gassign.lat)G.map.setView([S.gassign.lat,S.gassign.lon],17);
+  giriPanel(); giriPaintSel();
+}
+async function giriAssegna(id){
+  const s=G.segs.get(id), A=S.gassign; if(!s||!A||!S.db)return;
+  const mid=s.ll[Math.floor(s.ll.length/2)];
+  const body={k:A.k,via:A.via,civico:A.civico,citta:A.citta,stato:"manuale",seg:id,lat:mid[0],lon:mid[1],road:s.n||"",da:S.me||"",t:new Date().toISOString()};
+  if(await save(S.db.collection("geocache").doc(hashK(A.k)),body)){giriModo("");giriPaint();toast("Indirizzo collocato sulla mappa")}
+}
+function giriOnData(){
+  if(S.tab==="giri"){ if(S.gv==="stat")render(); else {giriPaintSoon();giriGeoQueue()} }
+  if(SH&&(SH.type==="tratto"||SH.type==="geofix"))drawSheet(true);
+}
+
+/* ---- schede ---- */
+function sheetTratto(){
+  const s=G.segs&&G.segs.get(SH.id);
+  const ev=giriEventi().filter(e=>e.seg===SH.id).sort((a,b)=>b.d.localeCompare(a.d));
+  const t=todayISO(), last=ev[0];
+  const li=e=>{
+    const head=`${fmtD(e.d)}${e.who?" · "+esc(e.who):""}`;
+    if(e.k==="giro")return `<li><div class="d">${head} · Giro in zona${e.g.zona?" "+esc(e.g.zona):""}</div>${e.g.note?`<div>${esc(e.g.note)}</div>`:""}<span id="gt-${esc(e.g.id)}"><button class="x" type="button" data-gtogli="${esc(e.g.id)}" style="padding-left:0">Togli questo tratto dal giro</button></span></li>`;
+    if(e.k==="acq")return `<li><div class="d">${head} · Acquisizione presa in zona</div><button class="linkrow" type="button" data-open-acq="${esc(e.a.id)}"><span>${esc(e.a.nome||(e.a.ignoto?"Cliente non noto":"Senza nome"))}${e.a.tipoContatto?" · "+esc(e.a.tipoContatto):""}<br><small class="hint">${esc(addrOf(e.a))}</small></span><span class="chev">›</span></button></li>`;
+    return `<li><div class="d">${head} · Stabile censito</div><button class="linkrow" type="button" data-gostab="${esc(e.s.id)}"><span>${esc(cap(e.s.via)+" "+civN(e.s.civico))}</span><span class="chev">›</span></button></li>`;
+  };
+  return shell(s&&s.n||"Strada senza nome",`
+    <div class="card">${last?`<p style="margin:0"><b>Ultimo passaggio: ${fmtD(last.d)}</b> (${agoTxt(days(last.d,t))})${last.who?" · "+esc(last.who):""}</p>`:`<p style="margin:0"><b>Nessun passaggio registrato</b> su questo tratto.</p>`}</div>
+    <div><div class="grow" style="margin-bottom:8px"><span class="tag">Storico del tratto</span><span class="count">${ev.length}</span></div>
+    ${ev.length?`<ul class="hist">${ev.map(li).join("")}</ul>`:`<p class="hint">Quando segni un giro, prendi un'acquisizione in zona o censisci uno stabile su questo tratto, compare qui.</p>`}</div>`,
+    `<button class="btn pri" type="button" data-gsegna1="${esc(SH.id)}">Segna come fatto</button>`);
+}
+function sheetGeofix(){
+  const arr=giriDaSistemare();
+  return shell("Indirizzi da sistemare",`
+    <p class="hint">Questi indirizzi non sono stati trovati da soli sulla mappa, quindi non colorano le strade. Se la via è scritta male, correggila nella scheda. Altrimenti tocca "Indica sulla mappa" e scegli tu il tratto: basta farlo una volta.</p>
+    ${arr.length?`<div class="list">${arr.map(o=>`<div class="row" style="cursor:default"><span class="name">${esc(cap(o.x.via)+(o.x.civico?" "+civN(o.x.civico):""))}</span><span class="side"></span>
+      <span class="meta"><span>${esc(norm(o.x.citta)||"Pescara")}</span><span>${!o.x.civico?"Civico mancante":o.g.stato==="via"?"Civico non trovato sulla mappa":"Via non trovata: controlla come è scritta"}</span><span>${o.kind==="acq"?"Acquisizione":"Stabile"}</span></span>
+      <span class="meta" style="margin-top:6px"><button class="btn pri" type="button" data-gassign="${esc(o.k)}" style="min-height:40px;padding:8px 12px;flex:0 0 auto">Indica sulla mappa</button>
+      <button class="btn sec" type="button" ${o.kind==="acq"?`data-open-acq="${esc(o.x.id)}"`:`data-gostab="${esc(o.x.id)}"`} style="min-height:40px;padding:8px 12px">Apri scheda</button></span></div>`).join("")}</div>`
+      :`<div class="empty"><p>Tutti gli indirizzi sono sulla mappa.</p></div>`}`);
+}
+
+/* ---- statistiche per zona ---- */
+function viewGiriStat(){
+  let h=giriSwitch();
+  h+=`<div class="chips">${[30,60].map(p=>`<button class="chip" type="button" data-gp="${p}" aria-pressed="${S.gp===p}">Ultimi ${p} giorni</button>`).join("")}</div>`;
+  if(!S.loaded.a&&!S.offline)return h+loading();
+  const from=todayISO(-S.gp);
+  const arr=S.acq.filter(a=>giriAgOk(a.agente)&&a.creato&&String(a.creato).slice(0,10)>=from);
+  const Z=new Map(); const NOZ="Zona non indicata";
+  const zone=nm=>{const k=key(nm);if(!Z.has(k))Z.set(k,{name:nm,tot:0,cats:new Map(),tratti:new Set()});return Z.get(k)};
+  S.L.zone.forEach(zone);
+  arr.forEach(a=>{const z=zone(norm(a.zona)||NOZ);z.tot++;const c=catOf(a);const o=z.cats.get(c)||{n:0,rem:0,pv:0,ag:0};o.n++;if(daRemoto(a))o.rem++;if(isAgenzia(a))o.ag++;else o.pv++;z.cats.set(c,o)});
+  S.giri.forEach(g=>{if(!g.zona||!g.data||String(g.data)<from||!giriAgOk(g.agente))return;const z=zone(norm(g.zona));(g.tratti||[]).forEach(t=>z.tratti.add(t))});
+  arr.forEach(a=>{if(!inZona(a)||!norm(a.zona))return;const geo=geoOf(a);if(geo&&geo.seg)zone(norm(a.zona)).tratti.add(geo.seg)});
+  const all=[...Z.values()].filter(z=>z.name!==NOZ||z.tot);
+  const full=all.filter(z=>z.tot).sort((a,b)=>b.tot-a.tot||a.name.localeCompare(b.name,"it"));
+  const empty=all.filter(z=>!z.tot).sort((a,b)=>a.name.localeCompare(b.name,"it"));
+  const rem=arr.filter(daRemoto).length;
+  const tr=n=>n?`<span>${n} tratt${n===1?"o":"i"} di strada battut${n===1?"o":"i"}</span>`:"";
+  const ordCats=CATS.concat(["Altro"]);
+  h+=`<div class="card g-sum"><b>${arr.length}</b><span>acquisizion${arr.length===1?"e":"i"} negli ultimi ${S.gp} giorni${S.ga?" · "+esc(S.ga):""}${rem?` · ${rem} da remoto`:""}</span></div>`;
+  h+=`<p class="hint g-key"><span class="dot pv"></span>Privato <span class="dot ag"></span>Altra agenzia · tra parentesi quante sono arrivate da remoto</p>`;
+  const row=z=>{
+    const cl=ordCats.filter(c=>z.cats.has(c)).map(c=>{const o=z.cats.get(c);
+      return `<span class="cl"><b>${esc(c)}: ${o.n}</b>${o.rem?` (${o.rem} da remoto)`:""} <span class="gst">${o.pv?`<span class="dot pv"></span>${o.pv} privat${o.pv===1?"o":"i"}`:""}${o.pv&&o.ag?" · ":""}${o.ag?`<span class="dot ag"></span>${o.ag} agenzi${o.ag===1?"a":"e"}`:""}</span></span>`}).join("");
+    const tag=z.name===NOZ?"div":"button";
+    return `<${tag} class="row zst" ${tag==="button"?`type="button" data-zstat="${esc(z.name)}"`:""}><span class="name">${esc(z.name)}</span><span class="side">${z.tot?`<span class="tot">${z.tot}</span>`:""}</span>
+      <span class="meta">${z.tot?cl:`<span>Nessuna acquisizione</span>`}${tr(z.tratti.size)}</span></${tag}>`;
+  };
+  h+=full.length?`<div class="list">${full.map(row).join("")}</div>`:`<p class="hint">Nessuna acquisizione negli ultimi ${S.gp} giorni.</p>`;
+  if(empty.length)h+=`<div class="grow"><span class="tag">Zone senza acquisizioni</span><span class="count">${empty.length}</span></div><div class="list">${empty.map(row).join("")}</div>`;
+  h+=`<p class="hint">Tocca una zona per vedere le sue acquisizioni.</p>`;
+  const nf=S.loaded.s&&S.loaded.geo?giriDaSistemare().length:0;
+  if(nf)h+=`<button class="btn sec" type="button" data-gfix style="width:100%">Indirizzi da sistemare sulla mappa: ${nf}</button>`;
+  return h;
+}
+
+/* ---- catasto: mappa dell'Agenzia delle Entrate (servizio pubblico gratuito, licenza CC BY 4.0) ---- */
+const CAT_URL="https://wms.cartografia.agenziaentrate.gov.it/inspire/wms/ows01.php";
+function catOn(on){
+  S.gcat=on; if(!G.map)return;
+  if(on){
+    if(!G.cat){const crs=L.extend({},L.CRS.EPSG4326,{code:"EPSG:4258"});
+      G.cat=L.tileLayer.wms(CAT_URL,{layers:"CP.CadastralZoning,CP.CadastralParcel",styles:"",format:"image/png",transparent:true,version:"1.1.1",crs,
+        minZoom:16,maxZoom:20,pane:"catPane",attribution:"Catasto &copy; Agenzia delle Entrate"});
+      /* immagini a doppia risoluzione: il catasto disegna i numeri delle particelle solo a scala molto dettagliata */
+      if(G.cat.wmsParams){G.cat.wmsParams.width=512;G.cat.wmsParams.height=512}}
+    G.cat.addTo(G.map); catHint();
+  } else { if(G.cat)G.map.removeLayer(G.cat); if(G.catPop)G.map.closePopup(G.catPop); giriStatus("") }
+  giriShow();
+}
+function catHint(){ if(!G.map)return; if(G.map.getZoom()<16)giriStatus("Catasto: ingrandisci la mappa per vedere le particelle."); else if(/^Catasto:/.test(G.status))giriStatus("") }
+function catId(t){
+  const m=String(t).match(/IT\.AGE\.PLA\.([A-Z0-9]{4})_([0-9A-Z]{4})([0-9A-Z])([0-9A-Z])\.([0-9A-Z]+)/);
+  if(!m)return null;
+  return {comune:m[1],foglio:String(parseInt(m[2],10)||m[2]),all:m[3]==="0"?"":m[3],svil:m[4]==="0"?"":m[4],part:m[5]};
+}
+async function catLeggi(u){
+  if(window.AndroidBridge&&typeof AndroidBridge.catasto==="function"){
+    await sleep(30); const t=AndroidBridge.catasto(u); if(t)return t; throw new Error("catasto");
+  }
+  const r=await fetch(u); if(!r.ok)throw new Error(r.status); return r.text();
+}
+async function catInfo(ll){
+  const d=0.00004, b=[ll.lng-d,ll.lat-d,ll.lng+d,ll.lat+d].join(",");
+  const u=`${CAT_URL}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=CP.CadastralParcel&QUERY_LAYERS=CP.CadastralParcel&STYLES=&SRS=EPSG:4258&BBOX=${b}&WIDTH=9&HEIGHT=9&X=4&Y=4&INFO_FORMAT=text/html&FEATURE_COUNT=1`;
+  G.catPop=L.popup({maxWidth:260}).setLatLng(ll).setContent("Cerco la particella…").openOn(G.map);
+  const link=`<a href="${esc(u)}" target="_blank" rel="noopener">Apri la scheda del catasto</a>`;
+  let html;
+  try{
+    const id=catId(await catLeggi(u));
+    if(id){
+      const txt=`Foglio ${id.foglio}${id.all?" allegato "+id.all:""} particella ${id.part}`;
+      html=`<div class="cat-res"><b>Foglio ${esc(id.foglio)} · Particella ${esc(id.part)}</b>
+        <small>${id.all?"Allegato "+esc(id.all)+" · ":""}${id.svil?"Sviluppo "+esc(id.svil)+" · ":""}Codice comune ${esc(id.comune)}${id.comune==="G482"?" (Pescara)":""}</small>
+        <button type="button" class="btn sec" data-catcopia="${esc(txt)}">Copia</button>${link}</div>`;
+    } else html="Nessuna particella in questo punto. Tocca dentro il contorno di un immobile.";
+  }catch(e){
+    /* senza l'app Android il servizio non permette di leggere la risposta: la si mostra in un riquadro */
+    html=`<div class="cat-if"><iframe src="${esc(u)}" title="Dati catastali" loading="lazy"></iframe></div><small class="hint">Nel codice, ad esempio G482_0027C0.2324: le 4 cifre dopo G482_ sono il foglio (27), il numero dopo il punto è la particella (2324).</small><br>${link}`;
+  }
+  if(G.catPop)G.catPop.setContent(html);
+}
+
 /* ---------- eventi ---------- */
 document.addEventListener("click",e=>{
   const t=e.target.closest("button,a"); if(!t)return;
   const d=t.dataset;
+  if(d.tab&&d.tab!=="giri"&&S.gmode){S.gmode="";S.gsel=new Set();S.gassign=null}
+  if(d.gv){S.gv=d.gv;lsSet("riz-gv",d.gv);if(d.gv==="stat"&&S.gmode)giriModo("");render();window.scrollTo(0,0);return}
+  if(d.gcat!=null){catOn(!S.gcat);return}
+  if(d.gvia!=null){S.gvia=!S.gvia;lsSet("riz-gvia",S.gvia?"1":"0");t.setAttribute("aria-pressed",S.gvia);const h=document.getElementById("g-vhint");if(h)h.textContent=(S.gvia?"Un tocco seleziona tutta la via fino in fondo. Spegni «Via intera» per scegliere un tratto alla volta.":"Un tocco seleziona un solo tratto, da incrocio a incrocio.")+" Puoi scegliere anche una data passata.";return}
+  if(d.catcopia){const t=d.catcopia;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copiato: "+t),()=>toast(t));return}
+  if(d.gp){S.gp=+d.gp;lsSet("riz-gp",d.gp);render();return}
+  if(d.gsegna!=null){if(!G.segs){toast("Aspetta che la mappa sia caricata");return}giriModo("segna");return}
+  if(d.gsegna1){const id=d.gsegna1;closeSheet();giriModo("segna",[id]);return}
+  if(d.gannulla!=null){giriModo("");return}
+  if(d.gsalva!=null){giriSalva();return}
+  if(d.gfix!=null){openSheet({type:"geofix"});return}
+  if(d.gassign){giriAssegnaStart(d.gassign);return}
+  if(d.gretry!=null){G.geoTried.clear();if(!G.map)giriMapInit();else giriLoadStrade(true);return}
+  if(d.gtogli){const sp=document.getElementById("gt-"+d.gtogli);if(sp)sp.innerHTML=`<span class="confirm" style="margin-top:6px"><span>Togliere questo tratto dal giro?</span><button class="btn danger" type="button" data-gtogliok="${esc(d.gtogli)}">Sì</button><button class="btn sec" type="button" data-gtoglino>No</button></span>`;return}
+  if(d.gtoglino!=null){drawSheet(true);return}
+  if(d.gtogliok){giriTogli(d.gtogliok,SH&&SH.id);return}
+  if(d.gostab){const s=S.stabili.find(x=>x.id===d.gostab);if(s)openSheet({type:"stab",id:s.id,draft:JSON.parse(JSON.stringify(s))});return}
+  if(d.zstat){S.tab="acq";S.q=d.zstat;S.filtro="tutti";lsSet("riz-tab","acq");render();window.scrollTo(0,0);return}
   if(d.logout!=null){window.__logout&&window.__logout();return}
   if(d.testoff!=null){setTest(false);toast("Sei tornato all'archivio vero");return}
   if(d.seed!=null){seedTest();return}
@@ -1056,10 +1599,12 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const id=e.target.id;
+  if(e.target.dataset&&e.target.dataset.gag!=null){S.ga=e.target.value;render();return}
   if(id==="m-test"){setTest(e.target.checked);drawSheet(true);toast(e.target.checked?"Modalità prova attiva":"Sei tornato all'archivio vero");return}
   if(id==="f-ignoto"){const w=$("#clienteDati");if(w)w.hidden=e.target.checked}
   if(id==="h-pratica"&&SH)SH.newPrat=e.target.value;
   if(id==="h-tipo"&&SH)SH.newTipo=e.target.value;
+  if(id==="f-citta"){const i=document.getElementById("f-cittaAltra");if(i){i.hidden=e.target.value!==ALTRA;if(!i.hidden)i.focus()}}
   if(id==="f-zona"||id==="s-zona"){const p=id[0]+"-citta";const c=document.getElementById(p);if(c&&!c.value){const g=cittaDaZona(e.target.value);if(S.L.citta.includes(g))c.value=g}}
   if(id==="ph-cam"||id==="ph-gal"){const fs=[...(e.target.files||[])].slice(0,20);e.target.value="";addPhotos(fs)}
 });
@@ -1067,11 +1612,13 @@ document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.v
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#lbRoot").innerHTML)lightbox(null);else if(SH)closeSheet()}});
 
 document.documentElement.classList.toggle("is-test",S.test);
+window.addEventListener("resize",()=>{if(S.tab==="giri"&&S.gv==="mappa"){giriTopH();if(G.map)G.map.invalidateSize()}});
 window.__back=function(){
   if($("#lbRoot").innerHTML){lightbox(null);return true}
   if(SH){const c=document.querySelector("[data-close]");if(c)c.click();else closeSheet();return true}
   if(S.tab==="zone"&&S.zq){S.zq="";render();return true}
   if(S.tab==="zone"&&S.path.length){S.path=S.path.slice(0,-1);render();return true}
+  if(S.tab==="giri"&&S.gmode){giriModo("");return true}
   if(S.tab!=="oggi"){S.tab="oggi";lsSet("riz-tab","oggi");render();return true}
   return false;
 };
