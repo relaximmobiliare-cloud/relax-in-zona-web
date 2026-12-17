@@ -857,7 +857,7 @@ function drawSheet(soft){
       <button class="btn pri" type="button" data-addhist>Registra</button>
     </fieldset>
     <div><div class="grow" style="margin-bottom:8px"><span class="tag">Storico</span><span class="count">${st.length}</span></div>
-    ${st.length?`<ul class="hist">${st.map(s=>`<li><div class="d">${fmtD(s.data)}${s.tipo?" · "+esc(s.tipo):""}${s.agente?" · "+esc(s.agente):""}${s.esito?" · "+esc(esShort(s.esito)):""}${s.prom?" · promemoria "+fmtD(s.prom):""}</div><div>${esc(s.nota||"")}</div></li>`).join("")}</ul>`:`<p class="hint">Nessuna attività registrata.</p>`}</div>`,
+    ${st.length?`<ul class="hist">${st.map(s=>`<li><div class="d">${fmtD(s.data)}${s.tipo?" · "+esc(s.tipo):""}${s.agente?" · "+esc(s.agente):""}${s.esito?" · "+esc(esShort(s.esito)):""}${s.prom?" · promemoria "+fmtD(s.prom):""}</div><div>${esc(s.nota||"")}</div>${s.rid?`<span id="hd-${esc(s.rid)}"><button class="x" type="button" data-hdel="${esc(s.rid)}" style="padding-left:0">Elimina azione</button></span>`:""}</li>`).join("")}</ul>`:`<p class="hint">Nessuna attività registrata.</p>`}</div>`,
     `<button class="btn sec" type="button" data-editacq style="flex:1">Modifica dati</button>`);
   }
   else if(SH.type==="stab"){
@@ -987,6 +987,13 @@ async function saveAcq(){
   } else {
     if(await save(S.db.collection(C("acquisizioni")).doc(SH.id),body,true)){openSheet({type:"acqView",id:SH.id});toast("Modifiche salvate")}
   }
+}
+async function delHist(rid){
+  const a=S.acq.find(x=>x.id===SH.id); if(!a||!rid)return;
+  const storico=(a.storico||[]).filter(x=>x.rid!==rid);
+  const azEliminate=(a.azEliminate||[]).concat([rid]).slice(-500);
+  const ultima=storico.reduce((m,x)=>x.data&&x.data>m?x.data:m,"")||a.creato||"";
+  if(await save(S.db.collection(C("acquisizioni")).doc(a.id),{storico,azEliminate,ultimaAzione:ultima,aggDa:"app"},true)){drawSheet(true);toast("Azione eliminata")}
 }
 async function addHist(){
   const a=S.acq.find(x=>x.id===SH.id); if(!a)return;
@@ -1572,6 +1579,9 @@ document.addEventListener("click",e=>{
   if(d.tab&&d.tab!=="giri"&&S.gmode){S.gmode="";S.gsel=new Set();S.gassign=null}
   if(d.gv){S.gv=d.gv;lsSet("riz-gv",d.gv);if(d.gv==="stat"&&S.gmode)giriModo("");render();window.scrollTo(0,0);return}
   if(d.gcat!=null){catOn(!S.gcat);return}
+  if(d.hdel){const w=document.getElementById("hd-"+d.hdel);if(w)w.innerHTML=`<span class="confirm" style="margin-top:6px"><span>Eliminare questa azione? Sparirà anche dal gestionale.</span><button class="btn danger" type="button" data-hdelok="${esc(d.hdel)}">Sì</button><button class="btn sec" type="button" data-hdelno>No</button></span>`;return}
+  if(d.hdelok){delHist(d.hdelok);return}
+  if(d.hdelno!=null){drawSheet(true);return}
   if(d.gzone!=null){S.gzone=!S.gzone;lsSet("riz-gzone",S.gzone?"1":"0");giriShow();giriZonePaint();return}
   if(d.gzdraw!=null){if(!G.map){toast("Aspetta che la mappa sia caricata");return}giriModo("zona");return}
   if(d.zundo!=null){if(S.zdraft&&S.zdraft.punti.length){S.zdraft.punti.pop();const n=document.getElementById("g-zpn");if(n)n.textContent=S.zdraft.punti.length;giriZonePaint()}return}
