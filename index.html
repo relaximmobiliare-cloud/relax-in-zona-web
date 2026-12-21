@@ -402,7 +402,9 @@ function normS(d){
 function lastAct(a){return a.ultimaAzione||a.creato||""}
 function idleDays(a){const l=lastAct(a);return l?days(String(l).slice(0,10),todayISO()):0}
 function normPh(p){let d=String(p||"").replace(/\D/g,"");d=d.replace(/^(0039|39)(\d{9,10})$/,"$2");return d}
-function dueList(){const t=todayISO();const mine=a=>!S.me||!a.agente||a.agente===S.me;return S.acq.filter(a=>attiva(a)&&mine(a)&&needsRich(a.esito)&&a.richiama&&a.richiama<=t)}
+/* chi segue l'acquisizione (riceve i promemoria): se non indicato, chi l'ha acquisita */
+const segue=a=>a.agenteSegue||a.agente||"";
+function dueList(){const t=todayISO();const mine=a=>!S.me||!segue(a)||segue(a)===S.me;return S.acq.filter(a=>attiva(a)&&mine(a)&&needsRich(a.esito)&&a.richiama&&a.richiama<=t)}
 const isIdle = a => attiva(a)&&esNum(a.esito)!==4&&idleDays(a)>IDLE_DAYS;
 
 /* ---------- archivio ---------- */
@@ -545,7 +547,7 @@ function rowAcq(a){
 function viewOggi(){
   if(!S.loaded.a&&!S.offline) return loading();
   const t=todayISO();
-  const mine=a=>!S.me||!a.agente||a.agente===S.me;
+  const mine=a=>!S.me||!segue(a)||segue(a)===S.me;
   const live=S.acq.filter(a=>attiva(a)&&mine(a));
   const due=dueList().sort((x,y)=>x.richiama.localeCompare(y.richiama));
   const send=live.filter(a=>esNum(a.esito)===2);
@@ -567,7 +569,7 @@ function viewAcq(){
   const q=key(S.q);
   const F=[["tutti","Tutte"],["mie","Mie"],["e1","Da ricontattare"],["e2","Da inviare"],["e3","Ci richiama"],["e4","Ricontattati"],["ferme","Ferme"],["pausa","In pausa"],["chiuse","Chiuse"],["privati","Privati"],["agenzie","Altre agenzie"]];
   const test={
-    tutti:()=>true, mie:a=>a.agente===S.me,
+    tutti:()=>true, mie:a=>a.agente===S.me||segue(a)===S.me,
     e1:a=>attiva(a)&&esNum(a.esito)===1, e2:a=>attiva(a)&&esNum(a.esito)===2, e3:a=>attiva(a)&&esNum(a.esito)===3, e4:a=>esNum(a.esito)===4,
     ferme:isIdle, pausa:a=>a.pratica==="In pausa", chiuse:a=>a.pratica==="Chiusa",
     privati:a=>a.gestito==="Privato", agenzie:a=>a.gestito==="Altra agenzia"
@@ -792,12 +794,13 @@ function mkRow(m,i){
 function drawSheet(soft){
   if(!SH)return; const r=$("#sheetRoot"); let html="";
   const sb=$(".sheet-b",r); const scroll = sb?sb.scrollTop:0;
-  const keep = soft?["h-nota","h-tipo","h-pratica"].map(id=>[id,$("#"+id)?$("#"+id).value:null]):[];
+  const keep = soft?["h-nota","h-tipo","h-pratica","h-chi"].map(id=>[id,$("#"+id)?$("#"+id).value:null]):[];
   if(SH.type==="acqForm"){
     const a=SH.draft; const isNew=!SH.id; const es=a.esito||esText(1);
     html=shell(isNew?"Nuova acquisizione":"Modifica acquisizione",`
     <div class="two"><div class="f"><label for="f-agente">Agente <span class="req">*</span></label>${selectOf("f-agente",S.L.agenti,a.agente||S.me)}</div>
     <div class="f"><label for="f-origine">Origine</label>${selectOf("f-origine",S.L.origini,a.origine||(isNew?(S.L.origini.find(o=>/persona/i.test(o))||""):""))}</div></div>
+    ${isNew?"":`<div class="f"><label for="f-segue">Agente che segue</label>${selectOf("f-segue",S.L.agenti,a.agenteSegue||a.agente||"")}<span class="hint">Riceve i promemoria. "Agente" qui sopra resta chi l'ha acquisita.</span></div>`}
     <fieldset><legend>Cliente</legend>
       <label class="check" for="f-ignoto"><input id="f-ignoto" type="checkbox" ${a.ignoto?"checked":""}><span>Non conosco nome e dati del cliente<small>Es. cartello senza nome, segnalazione di un vicino, immobile visto in zona</small></span></label>
       <div id="clienteDati" class="f" style="gap:12px" ${a.ignoto?"hidden":""}>
@@ -840,7 +843,7 @@ function drawSheet(soft){
         ${esNum(a.esito)===2&&a.cosaInviare?`<dt>Da inviare</dt><dd>${esc(a.cosaInviare)}</dd>`:""}
         ${a.note?`<dt>Note</dt><dd>${esc(a.note)}</dd>`:""}
         ${a.origine?`<dt>Origine</dt><dd>${esc(a.origine)}</dd>`:""}
-        ${a.agente?`<dt>Agente</dt><dd>${esc(a.agente)}</dd>`:""}
+        ${a.agente?`<dt>Acquisita da</dt><dd>${esc(a.agente)}</dd>`:""}<dt>Segue</dt><dd><b>${esc(segue(a)||"-")}</b> <span class="hint">(riceve i promemoria)</span></dd>
         <dt>Inserito</dt><dd>${fmtD(a.creato)}</dd>
         <dt>Ultima azione</dt><dd>${fmtD(lastAct(a))}</dd>
       </dl>
@@ -848,12 +851,14 @@ function drawSheet(soft){
       ${chiave(a)?`<button class="linkrow" type="button" data-gociv="1"><span>${esc(addrOf(a))}</span><span class="chev">›</span></button>`:(addrOf(a)?`<p class="hint">${esc(addrOf(a))}</p>`:"")}
     </div>
     <fieldset class="card"><legend>Registra attività</legend>
+      <div class="f"><label for="h-chi">Chi l'ha fatta</label>${selectOf("h-chi",S.L.agenti,SH.newChi||S.me||segue(a))}</div>
       <div class="f"><label for="h-tipo">Tipo di azione</label>${selectOf("h-tipo",S.L.tipiAzione,SH.newTipo||S.L.tipiAzione[0])}</div>
       <div class="f"><label for="h-nota">Cosa è successo</label><textarea id="h-nota" placeholder="Es. chiamato, vuole valutazione a novembre"></textarea></div>
       <span class="lab">Nuovo esito</span>${esitoBtns(curE)}
       ${richiamaBlock(SH.newRich!=null?SH.newRich:(a.richiama||""),needsRich(curE))}
       ${inviaBlock(SH.newInv!=null?SH.newInv:a.cosaInviare,esNum(curE)===2)}
       <div class="f"><label for="h-pratica">Pratica</label>${selectOf("h-pratica",S.L.pratiche,SH.newPrat||a.pratica||"Aperta")}</div>
+      <div id="h-segueBox"></div>
       <button class="btn pri" type="button" data-addhist>Registra</button>
     </fieldset>
     <div><div class="grow" style="margin-bottom:8px"><span class="tag">Storico</span><span class="count">${st.length}</span></div>
@@ -955,7 +960,7 @@ function collectStab(){
 }
 function collectAcq(){
   const a=SH.draft;
-  Object.assign(a,{ignoto:!!(document.getElementById("f-ignoto")||{}).checked,agente:val("f-agente"),origine:val("f-origine"),nome:val("f-nome"),telefono:val("f-tel"),email:val("f-email"),
+  Object.assign(a,{ignoto:!!(document.getElementById("f-ignoto")||{}).checked,agente:val("f-agente"),agenteSegue:val("f-segue")||a.agenteSegue,origine:val("f-origine"),nome:val("f-nome"),telefono:val("f-tel"),email:val("f-email"),
     tipoContatto:val("f-tipoc"),gestito:segVal("gestito"),agenziaNome:val("f-agenzia"),agenziaTel:val("f-agtel"),
     citta:cittaVal("f-"),zona:val("f-zona"),via:val("f-via"),civico:val("f-civico"),descrizione:txt("f-desc"),
     note:txt("f-note"),esito:segVal("esito")||a.esito,richiama:val("f-richiama"),cosaInviare:val("f-invia"),pratica:segVal("pratica")||a.pratica});
@@ -970,6 +975,7 @@ async function saveAcq(){
     descrizione:txt("f-desc"),note:txt("f-note"),esito:es,richiama:needsRich(es)?val("f-richiama"):"",cosaInviare:esNum(es)===2?val("f-invia"):"",
     pratica:segVal("pratica")||"Aperta",foto:(SH.draft.foto||[]).slice(0,40),aggDa:"app"};
   body.stabile=chiave(body);
+  body.agenteSegue=(SH.id&&val("f-segue"))||body.agente;
   if(!body.agente){toast("Scegli l'agente");return}
   body.ignoto=!!(document.getElementById("f-ignoto")||{}).checked;
   if(body.ignoto){body.nome="";body.telefono="";body.email="";
@@ -1001,10 +1007,20 @@ async function addHist(){
   const pr=val("h-pratica")||a.pratica||"Aperta"; const inv=esNum(es)===2?val("f-invia"):"";
   if(!nota&&es===a.esito&&rich===(a.richiama||"")&&pr===(a.pratica||"Aperta")&&inv===(a.cosaInviare||"")){toast("Scrivi cosa è successo o cambia l'esito");return}
   if(needsRich(es)&&!rich&&pr==="Aperta"){toast("Con questo esito serve la data del promemoria");return}
+  const chi=val("h-chi")||S.me||segue(a);
+  if(chi&&chi!==segue(a)&&SH.hSegue==null){
+    const b=document.getElementById("h-segueBox");
+    if(b){b.innerHTML=`<div class="confirm" style="flex-direction:column;align-items:stretch;gap:8px"><span>Da ora <b>${esc(chi)}</b> segue questa acquisizione e riceve i promemoria al posto di <b>${esc(segue(a)||"nessuno")}</b>?</span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" data-hsegue="si">Sì, cambia agente</button><button class="btn sec" type="button" data-hsegue="no">No, registra solo l'azione</button></span></div>`;b.scrollIntoView({block:"center"})}
+    return;
+  }
   const now=new Date().toISOString();
-  const storico=(a.storico||[]).concat([{rid:rid(),data:now,tipo:val("h-tipo")||"Altro",agente:S.me||a.agente||"",esito:es,nota,prom:rich,pratica:pr}]).slice(-300);
-  if(await save(S.db.collection(C("acquisizioni")).doc(a.id),{storico,esito:es,richiama:rich,cosaInviare:inv,pratica:pr,ultimaAzione:now,aggDa:"app"},true)){
-    SH.newEsito=null;SH.newRich=null;SH.newInv=null;SH.newPrat=null;SH.newTipo=null;drawSheet();toast("Attività registrata")}
+  const storico=(a.storico||[]).concat([{rid:rid(),data:now,tipo:val("h-tipo")||"Altro",agente:chi||"",esito:es,nota,prom:rich,pratica:pr}]).slice(-300);
+  const upd={storico,esito:es,richiama:rich,cosaInviare:inv,pratica:pr,ultimaAzione:now,aggDa:"app"};
+  const cambia=SH.hSegue===true&&chi&&chi!==segue(a); if(cambia)upd.agenteSegue=chi;
+  if(await save(S.db.collection(C("acquisizioni")).doc(a.id),upd,true)){
+    SH.newEsito=null;SH.newRich=null;SH.newInv=null;SH.newPrat=null;SH.newTipo=null;SH.newChi=null;SH.hSegue=null;drawSheet();toast(cambia?`Attività registrata: ora segue ${chi}`:"Attività registrata")}
+  else SH.hSegue=null;
 }
 async function saveStab(){
   if(SH.uploading){toast("Aspetta che finisca il caricamento delle foto");return}
@@ -1579,6 +1595,7 @@ document.addEventListener("click",e=>{
   if(d.tab&&d.tab!=="giri"&&S.gmode){S.gmode="";S.gsel=new Set();S.gassign=null}
   if(d.gv){S.gv=d.gv;lsSet("riz-gv",d.gv);if(d.gv==="stat"&&S.gmode)giriModo("");render();window.scrollTo(0,0);return}
   if(d.gcat!=null){catOn(!S.gcat);return}
+  if(d.hsegue){SH.hSegue=d.hsegue==="si";addHist();return}
   if(d.hdel){const w=document.getElementById("hd-"+d.hdel);if(w)w.innerHTML=`<span class="confirm" style="margin-top:6px"><span>Eliminare questa azione? Sparirà anche dal gestionale.</span><button class="btn danger" type="button" data-hdelok="${esc(d.hdel)}">Sì</button><button class="btn sec" type="button" data-hdelno>No</button></span>`;return}
   if(d.hdelok){delHist(d.hdelok);return}
   if(d.hdelno!=null){drawSheet(true);return}
@@ -1680,6 +1697,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const id=e.target.id;
   if(e.target.dataset&&e.target.dataset.gag!=null){S.ga=e.target.value;render();return}
+  if(id==="h-chi"&&SH){SH.newChi=e.target.value;SH.hSegue=null;const b=document.getElementById("h-segueBox");if(b)b.innerHTML="";return}
   if(id==="g-zsel"&&S.zdraft){S.zdraft={nome:e.target.value,punti:[]};giriPanel();giriZonePaint();return}
   if(id==="m-test"){setTest(e.target.checked);drawSheet(true);toast(e.target.checked?"Modalità prova attiva":"Sei tornato all'archivio vero");return}
   if(id==="f-ignoto"){const w=$("#clienteDati");if(w)w.hidden=e.target.checked}
