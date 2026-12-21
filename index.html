@@ -100,6 +100,7 @@ main{max-width:760px;margin:0 auto;padding-block:16px calc(var(--tabh) + 96px + 
 
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;white-space:nowrap}
 .pill i{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+.p5{color:#5b3fb5;background:#ece7fb} .pacq{color:#fff;background:#2c7a4b} .row.acqok{background:#e3f4ea} .acqok-t{color:#2c7a4b;font-weight:800} .acqok-b{background:#2c7a4b;color:#fff;font-weight:800;border-radius:10px;padding:10px 12px}
 .p1{color:var(--e1);background:var(--e1-bg)} .p2{color:var(--e2);background:var(--e2-bg)} .p3{color:var(--e3);background:var(--e3-bg)} .p0{color:var(--muted);background:var(--surface-2)} .pok{color:var(--ok);background:var(--ok-bg)}
 .tag{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 
@@ -317,7 +318,7 @@ legend .count{font-family:var(--f-body);font-weight:400;margin-left:6px}
 const BASE = {
   origini:["Sito (form acquisizione)","Di persona (sul territorio)","Telefono","Passaparola","Altro"],
   agenti:["Pasquale","Marco","Antonio","Emanuela"],
-  esiti:["1 - Da ricontattare","2 - Da inviare materiale","3 - Ricontatta il cliente","4 - Ricontattato"],
+  esiti:["1 - Da ricontattare","2 - Da inviare materiale","3 - Ricontatta il cliente","4 - Ricontattato","5 - Appuntamento","6 - Incarico acquisito"],
   pratiche:["Aperta","In pausa","Chiusa"],
   tipiAzione:["Chiamata","Appuntamento","Email","WhatsApp","Invio documento","Sopralluogo","Altro"],
   citta:["Pescara","Montesilvano","Spoltore","San Giovanni Teatino","Francavilla al Mare","Chieti"],
@@ -329,10 +330,14 @@ const BASE = {
 };
 const ESITO_INFO = {
   1:{c:"p1",d:"Il cliente vuole essere ricontattato: serve la data"},
-  2:{c:"p2",d:"Mandare mail, WhatsApp o documento"},
+  2:{c:"p2",d:"Mandare mail, WhatsApp o documento: scegli quando"},
   3:{c:"p3",d:"Ci richiama lui: metti una data per riprenderlo se non si fa sentire"},
-  4:{c:"pok",d:"Contatto fatto, nessuna azione in sospeso"}
+  4:{c:"pok",d:"Contatto fatto, nessuna azione in sospeso"},
+  5:{c:"p5",d:"Sopralluogo, ufficio o incarico: data e ora"},
+  6:{c:"pacq",d:"Incarico acquisito: cliente gestito su MIOGEST"}
 };
+const APPT=["Sopralluogo immobile","Ufficio","Incarico"];
+const AVV_LBL={"0":"Nessuna","15":"15 min prima","30":"30 min prima","60":"1 ora prima"}, AVV_MIN={"Nessuna":0,"15 min prima":15,"30 min prima":30,"1 ora prima":60};
 const TIPO_SHORT = {"Casa singola":"Casa singola","Villa a schiera":"Villa a schiera","Piccola palazzina":"Pal. piccola","Media palazzina":"Pal. media","Grande palazzina / Condominio":"Pal. grande","Altro":"Altro"};
 const IDLE_DAYS = 60;
 
@@ -363,10 +368,10 @@ function waNum(p){let d=digits(p).replace(/^\+/,"");if(d.length===10&&d[0]==="3"
 function phoneLinks(tel,big){tel=norm(tel);if(!tel)return"";return `<div class="phone"><span class="num"${big?"":` style="font-size:1.05rem"`}>${esc(tel)}</span><a href="tel:${esc(digits(tel))}">Chiama</a><a href="https://wa.me/${esc(waNum(tel))}" target="_blank" rel="noopener">WhatsApp</a></div>`}
 
 /* esiti: testo completo come nel gestionale ("1 - Da ricontattare"), numero per i colori */
-function esNum(e){const m=String(e||"").match(/^\s*([0-4])/);if(!m)return 0;return m[1]==="0"?4:+m[1]}
-function esText(n){return S.L.esiti[n-1]||BASE.esiti[n-1]}
+function esNum(e){const m=String(e||"").match(/^\s*([0-6])/);if(!m)return 0;return m[1]==="0"?4:+m[1]}
+function esText(n){return S.L.esiti.find(t=>esNum(t)===n&&!(n===4&&/^\s*0/.test(t)))||BASE.esiti[n-1]}
 function esShort(e){const n=esNum(e);const t=e&&isNaN(+e)?String(e):esText(n)||"";return t.replace(/^\s*\d\s*-\s*/,"")||"Senza esito"}
-const needsRich = e => {const n=esNum(e);return n===1||n===3};
+const needsRich = e => {const n=esNum(e);return n===1||n===2||n===3||n===5};
 const attiva = a => !a.pratica || a.pratica==="Aperta";
 
 /* chiave dello stabile, identica alla colonna A di Stabili: CITTÀ-ZONA-VIA-CIVICO */
@@ -405,7 +410,7 @@ function normPh(p){let d=String(p||"").replace(/\D/g,"");d=d.replace(/^(0039|39)
 /* chi segue l'acquisizione (riceve i promemoria): se non indicato, chi l'ha acquisita */
 const segue=a=>a.agenteSegue||a.agente||"";
 function dueList(){const t=todayISO();const mine=a=>!S.me||!segue(a)||segue(a)===S.me;return S.acq.filter(a=>attiva(a)&&mine(a)&&needsRich(a.esito)&&a.richiama&&a.richiama<=t)}
-const isIdle = a => attiva(a)&&esNum(a.esito)!==4&&idleDays(a)>IDLE_DAYS;
+const isIdle = a => attiva(a)&&esNum(a.esito)!==4&&esNum(a.esito)!==6&&idleDays(a)>IDLE_DAYS;
 
 /* ---------- archivio ---------- */
 S.test = lsGet("riz-test")==="1";
@@ -528,6 +533,7 @@ function render(){
   const mapOn=S.tab==="giri"&&S.gv==="mappa";
   if(S.tab==="oggi") h+=viewOggi(); else if(S.tab==="acq") h+=viewAcq(); else if(S.tab==="giri") h+=mapOn?"":viewGiriStat(); else h+=viewZone();
   m.innerHTML=`<div class="view">${h}</div>`;
+  try{avvisiSync()}catch(e){}
   m.hidden=mapOn; $("#giri").hidden=!mapOn; $("#fab").hidden=S.tab==="giri";
   if(mapOn)giriShow();
   if(keep){const q=document.getElementById(keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
@@ -536,11 +542,11 @@ const loading=()=>`<div class="empty"><p>Carico l'archivio…</p></div>`;
 function pill(e){const n=esNum(e);return `<span class="pill ${(ESITO_INFO[n]||{c:"p0"}).c}"><i></i>${esc(esShort(e))}</span>`}
 
 function rowAcq(a){
-  const w=needsRich(a.esito)&&attiva(a)?whenLabel(a.richiama):null;
-  return `<button class="row" type="button" data-open-acq="${esc(a.id)}">
+  let w=needsRich(a.esito)&&attiva(a)?whenLabel(a.richiama):null; if(w&&esNum(a.esito)===5&&a.appOra)w={t:w.t+" · "+a.appOra,c:w.c};
+  return `<button class="row${esNum(a.esito)===6?" acqok":""}" type="button" data-open-acq="${esc(a.id)}">
     <span class="name${a.nome?"":" unk"}">${esc(a.nome||(a.ignoto?"Cliente non noto":"Senza nome"))}</span>
     <span class="side">${pill(a.esito)}${w?`<span class="when ${w.c}">${esc(w.t)}</span>`:""}</span>
-    <span class="meta">${a.pratica&&a.pratica!=="Aperta"?`<span class="bd g">${esc(a.pratica)}</span>`:""}${a.gestito?`<span class="bd ${a.gestito==="Privato"?"v":"a"}">${a.gestito==="Privato"?"Privato":"Agenzia"+(a.agenziaNome?" "+esc(a.agenziaNome):"")}</span>`:""}${a.tipoContatto?`<span>${esc(a.tipoContatto)}</span>`:""}${addrOf(a)?`<span>${esc(addrOf(a))}</span>`:""}${a.agente?`<span>${esc(a.agente)}</span>`:""}${isIdle(a)?`<span class="idle">Fermo da ${idleDays(a)} gg</span>`:""}</span>
+    <span class="meta">${esNum(a.esito)===6?`<span class="acqok-t">Incarico acquisito – gestito su MIOGEST</span>`:""}${a.pratica&&a.pratica!=="Aperta"?`<span class="bd g">${esc(a.pratica)}</span>`:""}${a.gestito?`<span class="bd ${a.gestito==="Privato"?"v":"a"}">${a.gestito==="Privato"?"Privato":"Agenzia"+(a.agenziaNome?" "+esc(a.agenziaNome):"")}</span>`:""}${a.tipoContatto?`<span>${esc(a.tipoContatto)}</span>`:""}${addrOf(a)?`<span>${esc(addrOf(a))}</span>`:""}${a.agente?`<span>${esc(a.agente)}</span>`:""}${isIdle(a)?`<span class="idle">Fermo da ${idleDays(a)} gg</span>`:""}</span>
   </button>`;
 }
 
@@ -549,16 +555,37 @@ function viewOggi(){
   const t=todayISO();
   const mine=a=>!S.me||!segue(a)||segue(a)===S.me;
   const live=S.acq.filter(a=>attiva(a)&&mine(a));
-  const due=dueList().sort((x,y)=>x.richiama.localeCompare(y.richiama));
-  const send=live.filter(a=>esNum(a.esito)===2);
   const idle=live.filter(isIdle).sort((x,y)=>idleDays(y)-idleDays(x));
   const label=new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
   let h=`<div class="lvl-h"><h2>${esc(label.charAt(0).toUpperCase()+label.slice(1))}</h2><span class="tag">${S.me?esc(S.me):"Tutti gli agenti"}</span></div>`;
   if(!S.me) h+=`<p class="hint">Tocca "Chi sei?" in alto e scegli il tuo nome: vedrai solo i tuoi clienti e le schede saranno firmate da te.</p>`;
   const sec=(title,arr,empty)=>`<div class="grow"><span class="tag">${title}</span><span class="count">${arr.length}</span></div>`+(arr.length?`<div class="list">${arr.map(rowAcq).join("")}</div>`:`<p class="hint">${empty}</p>`);
   if(!S.acq.length) return h+`<div class="empty"><h3>Nessuna acquisizione ancora</h3><p>Quando registri il primo contatto con "Nuova acquisizione", qui compare chi richiamare ogni giorno.</p></div>`;
-  h+=sec("Da richiamare oggi o in ritardo",due,"Nessuna chiamata in programma per oggi.");
-  h+=sec("Da inviare (mail, WhatsApp, documenti)",send,"Niente da inviare.");
+  /* periodo e vista scelti dall'agente (restano memorizzati sul telefono) */
+  const per=["oggi","sett","2sett","mese"].includes(S.op)?S.op:"oggi", vista=S.ov==="cat"?"cat":"tutto";
+  const fine=(()=>{const d=new Date();d.setHours(12,0,0,0);
+    if(per==="sett"||per==="2sett"){const dow=(d.getDay()+6)%7;d.setDate(d.getDate()+(6-dow)+(per==="2sett"?7:0))}
+    else if(per==="mese"){d.setMonth(d.getMonth()+1,0)}
+    const p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`})();
+  const quando=a=>a.richiama||t;   /* "Da inviare" già presenti senza data: contano per oggi */
+  const items=live.filter(a=>{const n=esNum(a.esito);if(!needsRich(a.esito))return false;if(n===2&&!a.richiama)return true;return a.richiama&&a.richiama<=fine})
+    .sort((x,y)=>(quando(x)+(x.appOra||"")).localeCompare(quando(y)+(y.appOra||"")));
+  const PER=[["oggi","Oggi"],["sett","Questa settimana"],["2sett","Questa e la prossima"],["mese","Tutto il mese"]];
+  h+=`<div class="chips" style="flex-wrap:wrap;overflow:visible">${PER.map(p=>`<button class="chip" type="button" data-op="${p[0]}" aria-pressed="${per===p[0]}">${p[1]}</button>`).join("")}</div>
+    <div class="seg" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-ov="tutto" aria-pressed="${vista==="tutto"}">Tutto insieme</button><button type="button" data-ov="cat" aria-pressed="${vista==="cat"}">Per categoria</button></div>`;
+  const giorno=d=>{const n=days(t,d);if(n<0)return"In ritardo";if(n===0)return"Oggi";if(n===1)return"Domani";
+    const s=new Date(d+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});return s.charAt(0).toUpperCase()+s.slice(1)};
+  if(vista==="tutto"){
+    if(!items.length)h+=`<p class="hint">Niente in programma ${per==="oggi"?"per oggi":"in questo periodo"}.</p>`;
+    let cur=null;
+    items.forEach(a=>{const g=giorno(quando(a));if(g!==cur){if(cur!==null)h+=`</div>`;cur=g;h+=`<div class="grow"><span class="tag">${esc(g)}</span><span class="count">${items.filter(x=>giorno(quando(x))===g).length}</span></div><div class="list">`}h+=rowAcq(a)});
+    if(cur!==null)h+=`</div>`;
+  } else {
+    const per_=per==="oggi"?"oggi o in ritardo":"nel periodo";
+    h+=sec(`Appuntamenti ${per_}`,items.filter(a=>esNum(a.esito)===5),"Nessun appuntamento.");
+    h+=sec(`Da richiamare ${per_}`,items.filter(a=>{const n=esNum(a.esito);return n===1||n===3}),"Nessuna chiamata in programma.");
+    h+=sec(`Da inviare ${per_} (mail, WhatsApp, documenti)`,items.filter(a=>esNum(a.esito)===2),"Niente da inviare.");
+  }
   h+=sec("Fermi da più di 2 mesi",idle,"Nessun contatto fermo da più di 2 mesi.");
   h+=`<p class="hint">Qui compaiono solo le pratiche aperte. Quelle in pausa o chiuse sono nella scheda Acquisizioni.</p>`;
   return h;
@@ -567,10 +594,10 @@ function viewOggi(){
 function viewAcq(){
   if(!S.loaded.a&&!S.offline) return loading();
   const q=key(S.q);
-  const F=[["tutti","Tutte"],["mie","Mie"],["e1","Da ricontattare"],["e2","Da inviare"],["e3","Ci richiama"],["e4","Ricontattati"],["ferme","Ferme"],["pausa","In pausa"],["chiuse","Chiuse"],["privati","Privati"],["agenzie","Altre agenzie"]];
+  const F=[["tutti","Tutte"],["mie","Mie"],["e1","Da ricontattare"],["e2","Da inviare"],["e3","Ci richiama"],["e4","Ricontattati"],["e5","Appuntamenti"],["e6","Incarichi acquisiti"],["ferme","Ferme"],["pausa","In pausa"],["chiuse","Chiuse"],["privati","Privati"],["agenzie","Altre agenzie"]];
   const test={
     tutti:()=>true, mie:a=>a.agente===S.me||segue(a)===S.me,
-    e1:a=>attiva(a)&&esNum(a.esito)===1, e2:a=>attiva(a)&&esNum(a.esito)===2, e3:a=>attiva(a)&&esNum(a.esito)===3, e4:a=>esNum(a.esito)===4,
+    e1:a=>attiva(a)&&esNum(a.esito)===1, e2:a=>attiva(a)&&esNum(a.esito)===2, e3:a=>attiva(a)&&esNum(a.esito)===3, e4:a=>esNum(a.esito)===4, e5:a=>attiva(a)&&esNum(a.esito)===5, e6:a=>esNum(a.esito)===6,
     ferme:isIdle, pausa:a=>a.pratica==="In pausa", chiuse:a=>a.pratica==="Chiusa",
     privati:a=>a.gestito==="Privato", agenzie:a=>a.gestito==="Altra agenzia"
   };
@@ -703,12 +730,51 @@ function drawSugg(pfx){
   box.innerHTML=r.length?r.map(e=>`<button type="button" data-sugg="${esc(JSON.stringify([pfx,e.via,e.citta,e.zona]))}"><b>${esc(e.via)}</b><small>${esc([e.zona,e.citta].filter(Boolean).join(" · "))}</small></button>`).join(""):"";
 }
 function segBtns(name,opts,val){const list=opts.slice();if(val&&!list.includes(val))list.push(val);return `<div class="seg" data-seg="${name}">${list.map(o=>`<button type="button" data-v="${esc(o)}" aria-pressed="${val===o}">${esc(o)}</button>`).join("")}</div>`}
+function esitiMenu(){const l=S.L.esiti.filter(t=>{const n=esNum(t);return n>=1&&n<=4});if(!l.some(t=>esNum(t)===5))l.push(esText(5));return l}
+function appBlock(x,show){
+  const tipo=x.appTipo||(esNum(x.esito)===6?"Incarico":""), avv=x.appAvviso!=null&&x.appAvviso!==""?String(x.appAvviso):"30";
+  return `<div class="f" id="appWrap" ${show?"":"hidden"}><span class="lab">Tipo di appuntamento <span class="req">*</span></span>${segBtns("apptipo",APPT,tipo)}
+    <div id="appOraWrap" class="f" ${tipo==="Incarico"?"hidden":""}><label for="f-ora">Ora <span class="req">*</span></label><input id="f-ora" type="time" value="${esc(x.appOra||"")}">
+    <span class="lab">Notifica sul telefono</span>${segBtns("avviso",["Nessuna","15 min prima","30 min prima","1 ora prima"],AVV_LBL[avv]||"30 min prima")}
+    <p class="hint">La notifica arriva sull'app Android di chi segue l'acquisizione. Sull'iPhone l'appuntamento compare nella pagina Oggi.</p></div>
+    <p class="hint" id="appIncHint" ${tipo==="Incarico"?"":"hidden"}><b>Incarico acquisito:</b> il cliente diventa verde, "gestito su MIOGEST". Potrai sempre registrare nuove azioni ed esiti.</p></div>`;
+}
+function appVis(){
+  const es=segVal("esito"), tipo=segVal("apptipo"), is5=esNum(es)===5||esNum(es)===6, inc=is5&&tipo==="Incarico";
+  const ap=$("#appWrap");if(ap)ap.hidden=!is5; const ow=$("#appOraWrap");if(ow)ow.hidden=inc; const ih=$("#appIncHint");if(ih)ih.hidden=!inc;
+  const rw=$("#richWrap");if(rw)rw.hidden=!needsRich(es)||inc; const rl=$("#richLab");if(rl)rl.innerHTML=(is5?"Data appuntamento":"Data promemoria")+' <span class="req">*</span>';
+}
+function appNota(ap){return ap.appTipo==="Incarico"?"Incarico acquisito":`Appuntamento ${ap.appTipo} il ${fmtD(ap.rich)} alle ${ap.appOra}`}
+/* esito, data e dati dell'appuntamento come vanno salvati; "Incarico" diventa l'esito 6 */
+function appDati(es,rich){
+  if(esNum(es)!==5)return{es,rich,appTipo:"",appOra:"",appAvviso:0};
+  const tipo=segVal("apptipo"); if(!tipo)return{err:"Scegli il tipo di appuntamento"};
+  if(tipo==="Incarico")return{es:esText(6),rich:"",appTipo:"Incarico",appOra:"",appAvviso:0};
+  const ora=val("f-ora"); if(!rich)return{err:"Scegli la data dell'appuntamento"}; if(!ora)return{err:"Scegli l'ora dell'appuntamento"};
+  const m=AVV_MIN[segVal("avviso")]; return{es,rich,appTipo:tipo,appOra:ora,appAvviso:m==null?30:m};
+}
+/* notifiche sull'app Android: una per ogni appuntamento futuro dell'agente che usa il telefono */
+function avvisiSync(){
+  const B=window.AndroidBridge; if(!B||typeof B.programmaAvviso!=="function"||!S.loaded.a)return;
+  let prima={}; try{prima=JSON.parse(lsGet("riz-avvisi")||"{}")}catch(e){}
+  const ora=Date.now(), dopo={};
+  if(S.me)S.acq.forEach(a=>{
+    if(esNum(a.esito)!==5||!attiva(a)||segue(a)!==S.me||!a.richiama||!a.appOra||!(+a.appAvviso>0))return;
+    const inizio=new Date(String(a.richiama).slice(0,10)+"T"+a.appOra+":00").getTime(), quando=inizio-(+a.appAvviso)*60000; if(!(quando>ora))return;
+    const tit=`Tra ${+a.appAvviso>=60?"1 ora":a.appAvviso+" min"}: ${a.appTipo||"Appuntamento"} alle ${a.appOra}`;
+    const txt=[a.nome||(a.ignoto?"Cliente non noto":""),addrOf(a)].filter(Boolean).join(" · ")||"Apri Relax in Zona";
+    const k=quando+"|"+tit+"|"+txt; dopo[a.id]=k;
+    if(prima[a.id]!==k){try{B.programmaAvviso(a.id,String(quando),tit,txt)}catch(e){}}
+  });
+  Object.keys(prima).forEach(id=>{if(!dopo[id]){try{B.annullaAvviso(id)}catch(e){}}});
+  lsSet("riz-avvisi",JSON.stringify(dopo));
+}
 function esitoBtns(val){
-  return `<div class="seg esiti" data-seg="esito">${S.L.esiti.slice(0,4).map((t,i)=>{const n=esNum(t)||i+1;return `<button type="button" data-v="${esc(t)}" aria-pressed="${val===t}"><span class="pill ${(ESITO_INFO[n]||{c:"p0"}).c}"><i></i>${esc(esShort(t))}</span><span>${esc((ESITO_INFO[n]||{}).d||"")}</span></button>`}).join("")}</div>`;
+  return `<div class="seg esiti" data-seg="esito">${esitiMenu().map((t,i)=>{const n=esNum(t)||i+1;return `<button type="button" data-v="${esc(t)}" aria-pressed="${val===t||(esNum(val)===6&&n===5)}"><span class="pill ${(ESITO_INFO[n]||{c:"p0"}).c}"><i></i>${esc(esShort(t))}</span><span>${esc((ESITO_INFO[n]||{}).d||"")}</span></button>`}).join("")}</div>`;
 }
 function richiamaBlock(val,show){
   const opts=[["0","Oggi"],["1","Domani"],["3","Tra 3 giorni"],["7","Tra una settimana"],["14","Tra 2 settimane"],["30","Tra un mese"]];
-  return `<div class="f" id="richWrap" ${show?"":"hidden"}><span class="lab">Data promemoria <span class="req">*</span></span>
+  return `<div class="f" id="richWrap" ${show?"":"hidden"}><span class="lab" id="richLab">Data promemoria <span class="req">*</span></span>
   <div class="seg" data-seg="rich">${opts.map(o=>`<button type="button" data-v="${todayISO(+o[0])}" aria-pressed="${val===todayISO(+o[0])}">${o[1]}</button>`).join("")}</div>
   <input id="f-richiama" type="date" value="${esc(val||"")}" aria-label="Data a scelta"></div>`;
 }
@@ -794,7 +860,7 @@ function mkRow(m,i){
 function drawSheet(soft){
   if(!SH)return; const r=$("#sheetRoot"); let html="";
   const sb=$(".sheet-b",r); const scroll = sb?sb.scrollTop:0;
-  const keep = soft?["h-nota","h-tipo","h-pratica","h-chi"].map(id=>[id,$("#"+id)?$("#"+id).value:null]):[];
+  const keep = soft?["h-nota","h-tipo","h-pratica","h-chi","f-ora"].map(id=>[id,$("#"+id)?$("#"+id).value:null]):[];
   if(SH.type==="acqForm"){
     const a=SH.draft; const isNew=!SH.id; const es=a.esito||esText(1);
     html=shell(isNew?"Nuova acquisizione":"Modifica acquisizione",`
@@ -818,7 +884,7 @@ function drawSheet(soft){
       <div class="f"><label for="f-desc">Descrizione</label><textarea id="f-desc" placeholder="Es. trilocale 3° piano, 90 mq, da ristrutturare">${esc(a.descrizione||"")}</textarea></div>
     </fieldset>
     ${fotoBlock(a.foto)}
-    <fieldset><legend>Esito</legend>${esitoBtns(es)}${richiamaBlock(a.richiama||"",needsRich(es))}${inviaBlock(a.cosaInviare,esNum(es)===2)}
+    <fieldset><legend>Esito</legend>${esitoBtns(es)}${richiamaBlock(a.richiama||"",needsRich(es))}${inviaBlock(a.cosaInviare,esNum(es)===2)}${appBlock(a,esNum(es)>=5)}
       <div class="f"><span class="lab">Pratica</span>${segBtns("pratica",S.L.pratiche,a.pratica||"Aperta")}</div>
       <div class="f"><label for="f-note">Note</label><textarea id="f-note">${esc(a.note||"")}</textarea></div>
     </fieldset>
@@ -832,6 +898,7 @@ function drawSheet(soft){
     html=shell(a.nome||(a.ignoto?"Cliente non noto":"Acquisizione"),`
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${pill(a.esito)}${a.pratica&&a.pratica!=="Aperta"?`<span class="pill p0">${esc(a.pratica)}</span>`:""}${w?`<span class="when ${w.c}">Promemoria: ${esc(w.t)}</span>`:""}${isIdle(a)?`<span class="idle">Fermo da ${idleDays(a)} gg</span>`:""}</div>
+      ${esNum(a.esito)===6?`<div class="acqok-b">Incarico acquisito – cliente gestito su MIOGEST</div>`:""}
       ${a.ignoto&&!a.nome&&!tel?`<p class="hint">Nome e recapiti del cliente non ancora noti. Quando li scopri, tocca "Modifica dati".</p>`:""}
       ${phoneLinks(tel,true)}
       <dl class="kv">
@@ -840,6 +907,7 @@ function drawSheet(soft){
         ${a.tipoContatto?`<dt>Tipo</dt><dd>${esc(a.tipoContatto)}</dd>`:""}
         ${a.gestito?`<dt>Gestito da</dt><dd>${esc(a.gestito==="Privato"?"Privato":"Altra agenzia"+(a.agenziaNome?" ("+a.agenziaNome+")":""))}${a.gestito==="Altra agenzia"?phoneLinks(a.agenziaTel):""}</dd>`:""}
         ${a.descrizione?`<dt>Immobile</dt><dd>${esc(a.descrizione)}</dd>`:""}
+        ${esNum(a.esito)===5&&a.appTipo?`<dt>Appuntamento</dt><dd><b>${esc(a.appTipo)}</b> · ${fmtD(a.richiama)}${a.appOra?" alle "+esc(a.appOra):""}${+a.appAvviso>0?` · notifica ${+a.appAvviso>=60?"1 ora":a.appAvviso+" min"} prima`:""}</dd>`:""}
         ${esNum(a.esito)===2&&a.cosaInviare?`<dt>Da inviare</dt><dd>${esc(a.cosaInviare)}</dd>`:""}
         ${a.note?`<dt>Note</dt><dd>${esc(a.note)}</dd>`:""}
         ${a.origine?`<dt>Origine</dt><dd>${esc(a.origine)}</dd>`:""}
@@ -856,7 +924,7 @@ function drawSheet(soft){
       <div class="f"><label for="h-nota">Cosa è successo</label><textarea id="h-nota" placeholder="Es. chiamato, vuole valutazione a novembre"></textarea></div>
       <span class="lab">Nuovo esito</span>${esitoBtns(curE)}
       ${richiamaBlock(SH.newRich!=null?SH.newRich:(a.richiama||""),needsRich(curE))}
-      ${inviaBlock(SH.newInv!=null?SH.newInv:a.cosaInviare,esNum(curE)===2)}
+      ${inviaBlock(SH.newInv!=null?SH.newInv:a.cosaInviare,esNum(curE)===2)}${appBlock(Object.assign({},a,{esito:curE,appTipo:SH.newAppTipo!=null?SH.newAppTipo:(curE===a.esito?a.appTipo:""),appAvviso:SH.newAvv!=null?SH.newAvv:a.appAvviso}),esNum(curE)>=5)}
       <div class="f"><label for="h-pratica">Pratica</label>${selectOf("h-pratica",S.L.pratiche,SH.newPrat||a.pratica||"Aperta")}</div>
       <div id="h-segueBox"></div>
       <button class="btn pri" type="button" data-addhist>Registra</button>
@@ -968,7 +1036,9 @@ function collectAcq(){
 }
 async function saveAcq(){
   if(SH.uploading){toast("Aspetta che finisca il caricamento delle foto");return}
-  const es=segVal("esito")||esText(1); const gest=segVal("gestito");
+  const es0=segVal("esito")||esText(1); const gest=segVal("gestito");
+  const ap=appDati(es0,needsRich(es0)?val("f-richiama"):""); if(ap.err){toast(ap.err);return}
+  const es=ap.es;
   const body={agente:val("f-agente"),origine:val("f-origine"),nome:cap(val("f-nome")),telefono:val("f-tel"),email:val("f-email").toLowerCase(),tipoContatto:val("f-tipoc"),
     gestito:gest,agenziaNome:gest==="Altra agenzia"?cap(val("f-agenzia")):"",agenziaTel:gest==="Altra agenzia"?val("f-agtel"):"",
     citta:cittaVal("f-"),zona:val("f-zona"),via:cap(val("f-via")),civico:civN(val("f-civico")),
@@ -976,6 +1046,7 @@ async function saveAcq(){
     pratica:segVal("pratica")||"Aperta",foto:(SH.draft.foto||[]).slice(0,40),aggDa:"app"};
   body.stabile=chiave(body);
   body.agenteSegue=(SH.id&&val("f-segue"))||body.agente;
+  Object.assign(body,{appTipo:ap.appTipo,appOra:ap.appOra,appAvviso:ap.appAvviso});
   if(!body.agente){toast("Scegli l'agente");return}
   body.ignoto=!!(document.getElementById("f-ignoto")||{}).checked;
   if(body.ignoto){body.nome="";body.telefono="";body.email="";
@@ -1003,7 +1074,9 @@ async function delHist(rid){
 }
 async function addHist(){
   const a=S.acq.find(x=>x.id===SH.id); if(!a)return;
-  const nota=txt("h-nota"); const es=segVal("esito")||a.esito; const rich=needsRich(es)?val("f-richiama"):"";
+  const nota0=txt("h-nota"); const es0=segVal("esito")||a.esito; const rich0=needsRich(es0)?val("f-richiama"):"";
+  const ap=appDati(es0,rich0); if(ap.err){toast(ap.err);return}
+  const es=ap.es, rich=ap.rich, nota=(ap.appTipo?appNota(ap)+(nota0?" – ":""):"")+nota0;
   const pr=val("h-pratica")||a.pratica||"Aperta"; const inv=esNum(es)===2?val("f-invia"):"";
   if(!nota&&es===a.esito&&rich===(a.richiama||"")&&pr===(a.pratica||"Aperta")&&inv===(a.cosaInviare||"")){toast("Scrivi cosa è successo o cambia l'esito");return}
   if(needsRich(es)&&!rich&&pr==="Aperta"){toast("Con questo esito serve la data del promemoria");return}
@@ -1016,10 +1089,10 @@ async function addHist(){
   }
   const now=new Date().toISOString();
   const storico=(a.storico||[]).concat([{rid:rid(),data:now,tipo:val("h-tipo")||"Altro",agente:chi||"",esito:es,nota,prom:rich,pratica:pr}]).slice(-300);
-  const upd={storico,esito:es,richiama:rich,cosaInviare:inv,pratica:pr,ultimaAzione:now,aggDa:"app"};
+  const upd={storico,esito:es,richiama:rich,cosaInviare:inv,pratica:pr,ultimaAzione:now,appTipo:ap.appTipo,appOra:ap.appOra,appAvviso:ap.appAvviso,aggDa:"app"};
   const cambia=SH.hSegue===true&&chi&&chi!==segue(a); if(cambia)upd.agenteSegue=chi;
   if(await save(S.db.collection(C("acquisizioni")).doc(a.id),upd,true)){
-    SH.newEsito=null;SH.newRich=null;SH.newInv=null;SH.newPrat=null;SH.newTipo=null;SH.newChi=null;SH.hSegue=null;drawSheet();toast(cambia?`Attività registrata: ora segue ${chi}`:"Attività registrata")}
+    SH.newEsito=null;SH.newRich=null;SH.newInv=null;SH.newPrat=null;SH.newTipo=null;SH.newChi=null;SH.hSegue=null;SH.newAppTipo=null;SH.newAvv=null;drawSheet();toast(cambia?`Attività registrata: ora segue ${chi}`:"Attività registrata")}
   else SH.hSegue=null;
 }
 async function saveStab(){
@@ -1083,6 +1156,7 @@ const GIRI_GRIGIO="#9d9798", GIRI_SEL="#e8590c";
 const CATS=["Vendita residenziale","Vendita commerciale","Affitto residenziale","Affitto commerciale"];
 S.gv = lsGet("riz-gv")==="stat"?"stat":"mappa";
 S.gp = lsGet("riz-gp")==="60"?60:30;
+S.op=lsGet("riz-op")||"oggi"; S.ov=lsGet("riz-ov")||"tutto";
 S.ga = ""; S.gcat=false; S.gzone=lsGet("riz-gzone")!=="0"; S.zm=new Map(); S.zdraft=null; S.gvia=lsGet("riz-gvia")!=="0"; S.giri=[]; S.geo=new Map(); S.gmode=""; S.gsel=new Set(); S.gassign=null;
 const G={map:null,base:null,col:null,selL:null,segs:null,byName:null,loading:false,building:false,geoBusy:false,geoTried:new Set(),status:"",statusErr:false,paintT:0};
 
@@ -1595,6 +1669,8 @@ document.addEventListener("click",e=>{
   if(d.tab&&d.tab!=="giri"&&S.gmode){S.gmode="";S.gsel=new Set();S.gassign=null}
   if(d.gv){S.gv=d.gv;lsSet("riz-gv",d.gv);if(d.gv==="stat"&&S.gmode)giriModo("");render();window.scrollTo(0,0);return}
   if(d.gcat!=null){catOn(!S.gcat);return}
+  if(d.op){S.op=d.op;lsSet("riz-op",d.op);render();return}
+  if(d.ov){S.ov=d.ov;lsSet("riz-ov",d.ov);render();return}
   if(d.hsegue){SH.hSegue=d.hsegue==="si";addHist();return}
   if(d.hdel){const w=document.getElementById("hd-"+d.hdel);if(w)w.innerHTML=`<span class="confirm" style="margin-top:6px"><span>Eliminare questa azione? Sparirà anche dal gestionale.</span><button class="btn danger" type="button" data-hdelok="${esc(d.hdel)}">Sì</button><button class="btn sec" type="button" data-hdelno>No</button></span>`;return}
   if(d.hdelok){delHist(d.hdelok);return}
@@ -1677,12 +1753,14 @@ document.addEventListener("click",e=>{
   if(seg&&t.dataset.v!=null){
     const name=seg.dataset.seg; const was=t.getAttribute("aria-pressed")==="true";
     seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","false"));
-    if(!was||name==="esito"||name==="pratica")t.setAttribute("aria-pressed","true");
+    if(!was||name==="esito"||name==="pratica"||name==="apptipo"||name==="avviso")t.setAttribute("aria-pressed","true");
     if(name==="gestito"){const w=$("#agWrap");if(w)w.hidden=!(t.getAttribute("aria-pressed")==="true"&&t.dataset.v==="Altra agenzia")}
     if(name==="esito"){const v=t.dataset.v;const w=$("#richWrap");if(w)w.hidden=!needsRich(v);const iw=$("#invWrap");if(iw)iw.hidden=esNum(v)!==2;
       if(SH&&SH.type==="acqView")SH.newEsito=v;
       if(needsRich(v)&&!val("f-richiama")){const i=$("#f-richiama");if(i){i.value=todayISO(1);if(SH&&SH.type==="acqView")SH.newRich=i.value}}}
     if(name==="rich"){const i=$("#f-richiama");if(i)i.value=was?"":t.dataset.v;if(SH&&SH.type==="acqView")SH.newRich=i?i.value:""}
+    if(name==="esito"||name==="apptipo")appVis();
+    if(SH&&SH.type==="acqView"){if(name==="apptipo")SH.newAppTipo=t.dataset.v;if(name==="avviso")SH.newAvv=AVV_MIN[t.dataset.v]}
   }
 });
 document.addEventListener("input",e=>{
