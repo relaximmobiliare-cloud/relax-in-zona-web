@@ -409,7 +409,49 @@ function idleDays(a){const l=lastAct(a);return l?days(String(l).slice(0,10),toda
 function normPh(p){let d=String(p||"").replace(/\D/g,"");d=d.replace(/^(0039|39)(\d{9,10})$/,"$2");return d}
 /* chi segue l'acquisizione (riceve i promemoria): se non indicato, chi l'ha acquisita */
 const segue=a=>a.agenteSegue||a.agente||"";
-function dueList(){const t=todayISO();const mine=a=>!S.me||!segue(a)||segue(a)===S.me;return S.acq.filter(a=>attiva(a)&&mine(a)&&needsRich(a.esito)&&a.richiama&&a.richiama<=t)}
+/* ---------- account, ruoli e visibilità ---------- */
+const ADMIN_EMAIL="p.melino@relaximmobiliare.com";
+const PERMESSI_BASE={utenti:{
+  "p.melino@relaximmobiliare.com":{nome:"Pasquale",ruolo:"amministratore"},
+  "m.nuzzachi@relaximmobiliare.com":{nome:"Marco",ruolo:"manager",supervisiona:[]},
+  "emanuelatrotta15@gmail.com":{nome:"Emanuela",ruolo:"agente"},
+  "antoniodippolito0@gmail.com":{nome:"Antonio",ruolo:"agente"},
+  "relaximmobiliare@gmail.com":{nome:"Segreteria",ruolo:"segreteria"}
+}};
+const RUOLI={amministratore:"Amministratore",manager:"Manager",agente:"Agente",segreteria:"Segreteria"};
+const isSegr=n=>key(n||"")==="segreteria";
+const agentiVeri=()=>S.L.agenti.filter(n=>!isSegr(n));
+const mioEmail=()=>String(window.__userEmail?window.__userEmail():"").trim().toLowerCase();
+const vedeTutto=()=>S.ruolo==="amministratore"||S.ruolo==="segreteria";
+/* nomi di cui chi usa il telefono può vedere le attività nella pagina Oggi */
+function nomiVisibili(){
+  if(vedeTutto())return agentiVeri();
+  const s=[S.me].concat(S.ruolo==="manager"?(S.sup||[]):[]);
+  return s.filter(Boolean);
+}
+function vedoPer(a){const v=S.vista;if(!v)return true;return segue(a)===v}
+function applicaIdentita(){
+  const u=((S.perm&&S.perm.utenti)||{})[mioEmail()];
+  const prima=[S.me,S.ruolo,(S.sup||[]).join(",")].join("|");
+  if(u&&u.nome){S.me=u.nome;S.ruolo=u.ruolo||"agente";S.sup=Array.isArray(u.supervisiona)?u.supervisiona:[]}
+  else{S.me="";S.ruolo="";S.sup=[]}
+  lsSet("riz-me",S.me);
+  const vis=nomiVisibili(), salv=lsGet("riz-vista");
+  if(vedeTutto()&&salv==="*")S.vista="";
+  else S.vista=vis.includes(salv)?salv:(S.ruolo==="segreteria"?"":S.me);
+  return prima!==[S.me,S.ruolo,(S.sup||[]).join(",")].join("|");
+}
+/* doppioni: numero di telefono già presente (anche tra i clienti che non vedo) */
+function hashTel(t){const d=String(t||"").replace(/\D/g,"");if(d.length<6)return"";const x=d.slice(-9);let h=2166136261;for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
+function doppione(tel,id){
+  const h=hashTel(tel); if(!h)return null;
+  const vis=S.acq.find(a=>a.id!==id&&hashTel(a.telefono)===h);
+  if(vis)return {chi:segue(vis)||vis.agente||"",nome:vis.nome||""};
+  const mioCid=id?(S.acq.find(a=>a.id===id)||{}).cid:null;
+  const v=((S.indice&&S.indice.voci)||[]).find(x=>x.h===h&&(!mioCid||x.c!==mioCid));
+  return v?{chi:v.s||"",nome:""}:null;
+}
+function dueList(){const t=todayISO();const mine=a=>vedoPer(a);return S.acq.filter(a=>attiva(a)&&mine(a)&&needsRich(a.esito)&&a.richiama&&a.richiama<=t)}
 const isIdle = a => attiva(a)&&esNum(a.esito)!==4&&esNum(a.esito)!==6&&idleDays(a)>IDLE_DAYS;
 
 /* ---------- archivio ---------- */
@@ -420,9 +462,21 @@ function subscribe(){
   UNSUB.forEach(u=>{try{u()}catch(e){}}); UNSUB=[];
   S.acq=[];S.stabili=[];S.giri=[];S.geo=new Map();S.loaded={a:false,s:false,g:false,geo:false};
   const db=S.db; if(!db)return;
-  UNSUB.push(db.collection(C("acquisizioni")).limit(3000).onSnapshot(snap=>{
-    const first=!S.loaded.a; S.acq=snap.docs.map(d=>normA(Object.assign({},d.data(),{id:d.id}))); S.loaded.a=true; render(); refreshSheet(); if(first)maybeAvviso();
-  },()=>{S.offline=true;render()}));
+  const arrivo=list=>{const first=!S.loaded.a; S.acq=list; S.loaded.a=true; render(); refreshSheet(); if(first)maybeAvviso()};
+  if(vedeTutto()){
+    UNSUB.push(db.collection(C("acquisizioni")).limit(5000).onSnapshot(snap=>{
+      arrivo(snap.docs.map(d=>normA(Object.assign({},d.data(),{id:d.id}))));
+    },()=>{S.offline=true;render()}));
+  } else if(S.me){
+    const qs=[["agente","==",S.me],["agenteSegue","==",S.me],["condivisi","array-contains",S.me]];
+    const sup=(S.sup||[]).filter(Boolean).slice(0,10);
+    if(S.ruolo==="manager"&&sup.length)qs.push(["agente","in",sup],["agenteSegue","in",sup]);
+    const parti=new Map();
+    const unisci=()=>{if(parti.size<qs.length)return;const m=new Map();parti.forEach(l=>l.forEach(a=>m.set(a.id,a)));arrivo([...m.values()])};
+    qs.forEach((q,i)=>UNSUB.push(db.collection(C("acquisizioni")).where(q[0],q[1],q[2]).limit(3000).onSnapshot(snap=>{
+      parti.set(i,snap.docs.map(d=>normA(Object.assign({},d.data(),{id:d.id})))); unisci();
+    },()=>{parti.set(i,[]);unisci()})));
+  } else { arrivo([]) }
   UNSUB.push(db.collection(C("stabili")).limit(3000).onSnapshot(snap=>{
     S.stabili=snap.docs.map(d=>normS(Object.assign({},d.data(),{id:d.id}))); S.loaded.s=true; render(); refreshMore();
   },()=>{S.offline=true;render()}));
@@ -502,9 +556,17 @@ async function boot(){
   const db = await window.claude.use("db");
   if(!db){S.offline=true;render();return}
   S.db=db;
+  db.doc("impostazioni/indice").onSnapshot(s=>{S.indice=s.exists?s.data():null},()=>{});
+  let partito=false;
+  db.doc("impostazioni/permessi").onSnapshot(s=>{
+    S.perm=s.exists&&s.data()&&s.data().utenti?s.data():PERMESSI_BASE;
+    if(!s.exists&&mioEmail()===ADMIN_EMAIL)db.doc("impostazioni/permessi").set(PERMESSI_BASE).catch(()=>{});
+    const cambiato=applicaIdentita();
+    if(!partito||cambiato){partito=true;subscribe()}
+    render();
+  },()=>{S.perm=PERMESSI_BASE;applicaIdentita();if(!partito){partito=true;subscribe()}render()});
   window.claude.use("downloads").then(d=>{S.dl=d}).catch(()=>{});
   window.claude.use("assets").then(a=>{S.assets=a;if(SH&&(SH.type==="stab"||SH.type==="acqForm"))redrawForm()}).catch(()=>{});
-  subscribe();
   db.doc("impostazioni/liste").onSnapshot(s=>{
     if(s.exists)applyListe(s.data());
     else db.doc("impostazioni/agenti").get().then(a=>{const n=a.exists&&Array.isArray(a.data().nomi)?a.data().nomi.filter(Boolean):null;applyListe(n&&n.length?{agenti:n}:null);S.listeDalGestionale=false;render()}).catch(()=>{});
@@ -523,7 +585,7 @@ async function save(ref,body,merge){
 /* ---------- vista principale ---------- */
 function render(){
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false"));
-  $("#whoBtn").textContent = S.me?S.me:"Chi sei?";
+  $("#whoBtn").textContent = S.me?(S.vista&&S.vista!==S.me?"Vedi: "+S.vista:(!S.vista&&vedeTutto()?"Vedi: tutti":S.me)):(S.perm?"Account non abilitato":"Chi sei?");
   $("#fabTxt").textContent = S.tab==="zone"?"Nuovo civico":"Nuova acquisizione";
   const tb=document.querySelector('.tab[data-tab="oggi"]'); if(tb){let bd=tb.querySelector(".tbadge");if(!bd){bd=document.createElement("span");bd.className="tbadge";tb.appendChild(bd)}
     const n=S.loaded.a?dueList().length:0; bd.textContent=n>99?"99+":String(n); bd.hidden=!n; tb.setAttribute("aria-label","Oggi"+(n?`, ${n} da richiamare`:""))}
@@ -553,11 +615,11 @@ function rowAcq(a){
 function viewOggi(){
   if(!S.loaded.a&&!S.offline) return loading();
   const t=todayISO();
-  const mine=a=>!S.me||!segue(a)||segue(a)===S.me;
+  const mine=a=>vedoPer(a);
   const live=S.acq.filter(a=>attiva(a)&&mine(a));
   const idle=live.filter(isIdle).sort((x,y)=>idleDays(y)-idleDays(x));
   const label=new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
-  let h=`<div class="lvl-h"><h2>${esc(label.charAt(0).toUpperCase()+label.slice(1))}</h2><span class="tag">${S.me?esc(S.me):"Tutti gli agenti"}</span></div>`;
+  let h=`<div class="lvl-h"><h2>${esc(label.charAt(0).toUpperCase()+label.slice(1))}</h2><span class="tag">${S.vista?esc(S.vista):"Tutti gli agenti"}</span></div>`;
   if(!S.me) h+=`<p class="hint">Tocca "Chi sei?" in alto e scegli il tuo nome: vedrai solo i tuoi clienti e le schede saranno firmate da te.</p>`;
   const sec=(title,arr,empty)=>`<div class="grow"><span class="tag">${title}</span><span class="count">${arr.length}</span></div>`+(arr.length?`<div class="list">${arr.map(rowAcq).join("")}</div>`:`<p class="hint">${empty}</p>`);
   if(!S.acq.length) return h+`<div class="empty"><h3>Nessuna acquisizione ancora</h3><p>Quando registri il primo contatto con "Nuova acquisizione", qui compare chi richiamare ogni giorno.</p></div>`;
@@ -864,9 +926,9 @@ function drawSheet(soft){
   if(SH.type==="acqForm"){
     const a=SH.draft; const isNew=!SH.id; const es=a.esito||esText(1);
     html=shell(isNew?"Nuova acquisizione":"Modifica acquisizione",`
-    <div class="two"><div class="f"><label for="f-agente">Agente <span class="req">*</span></label>${selectOf("f-agente",S.L.agenti,a.agente||S.me)}</div>
+    <div class="two"><div class="f"><label for="f-agente">Agente <span class="req">*</span></label>${selectOf("f-agente",agentiVeri(),a.agente||(isSegr(S.me)?"":S.me))}</div>
     <div class="f"><label for="f-origine">Origine</label>${selectOf("f-origine",S.L.origini,a.origine||(isNew?(S.L.origini.find(o=>/persona/i.test(o))||""):""))}</div></div>
-    ${isNew?"":`<div class="f"><label for="f-segue">Agente che segue</label>${selectOf("f-segue",S.L.agenti,a.agenteSegue||a.agente||"")}<span class="hint">Riceve i promemoria. "Agente" qui sopra resta chi l'ha acquisita.</span></div>`}
+    ${isNew?"":`<div class="f"><label for="f-segue">Agente che segue</label>${selectOf("f-segue",agentiVeri(),a.agenteSegue||a.agente||"")}<span class="hint">Riceve i promemoria. "Agente" qui sopra resta chi l'ha acquisita.</span></div>`}
     <fieldset><legend>Cliente</legend>
       <label class="check" for="f-ignoto"><input id="f-ignoto" type="checkbox" ${a.ignoto?"checked":""}><span>Non conosco nome e dati del cliente<small>Es. cartello senza nome, segnalazione di un vicino, immobile visto in zona</small></span></label>
       <div id="clienteDati" class="f" style="gap:12px" ${a.ignoto?"hidden":""}>
@@ -919,7 +981,7 @@ function drawSheet(soft){
       ${chiave(a)?`<button class="linkrow" type="button" data-gociv="1"><span>${esc(addrOf(a))}</span><span class="chev">›</span></button>`:(addrOf(a)?`<p class="hint">${esc(addrOf(a))}</p>`:"")}
     </div>
     <fieldset class="card"><legend>Registra attività</legend>
-      <div class="f"><label for="h-chi">Chi l'ha fatta</label>${selectOf("h-chi",S.L.agenti,SH.newChi||S.me||segue(a))}</div>
+      <div class="f"><label for="h-chi">Chi l'ha fatta</label>${selectOf("h-chi",[...new Set(S.L.agenti.concat(S.me?[S.me]:[]))],SH.newChi||S.me||segue(a))}</div>
       <div class="f"><label for="h-tipo">Tipo di azione</label>${selectOf("h-tipo",S.L.tipiAzione,SH.newTipo||S.L.tipiAzione[0])}</div>
       <div class="f"><label for="h-nota">Cosa è successo</label><textarea id="h-nota" placeholder="Es. chiamato, vuole valutazione a novembre"></textarea></div>
       <span class="lab">Nuovo esito</span>${esitoBtns(curE)}
@@ -969,8 +1031,9 @@ function drawSheet(soft){
       `<button class="btn pri" type="button" data-close>Ho capito</button>`);
   }
   else if(SH.type==="who"){
-    html=shell("Chi sei?",`<p class="hint">Il nome resta su questo telefono e compila da solo il campo Agente.</p>
-      <div class="seg esiti">${S.L.agenti.map(n=>`<button type="button" data-me="${esc(n)}" aria-pressed="${S.me===n}">${esc(n)}</button>`).join("")}<button type="button" data-me="" aria-pressed="${!S.me}">Nessuno, mostra tutti</button></div>`);
+    const vis=nomiVisibili();
+    html=shell(S.me?esc(S.me):"Account",`${S.me?`<p>Sei entrato come <b>${esc(S.me)}</b> · ${esc(RUOLI[S.ruolo]||S.ruolo)}<br><small class="hint">${esc(mioEmail())}</small></p>`:`<p class="hint">Questo account (${esc(mioEmail())}) non è ancora abilitato. Chiedi all'amministratore di aggiungerlo.</p>`}
+      ${vis.length>1||vedeTutto()?`<span class="lab">Vedi nella pagina Oggi le attività di</span><div class="seg esiti">${vis.map(n=>`<button type="button" data-vista="${esc(n)}" aria-pressed="${S.vista===n}">${esc(n)}</button>`).join("")}${vedeTutto()?`<button type="button" data-vista="*" aria-pressed="${!S.vista}">Tutti gli agenti</button>`:""}</div>`:""}`);
   }
   else if(SH.type==="more"){
     html=shell("Altro",`
@@ -985,7 +1048,7 @@ function drawSheet(soft){
       <label class="check" for="m-test"><input id="m-test" type="checkbox" ${S.test?"checked":""}><span>Modalità prova attiva<small>${S.test?`Archivio di prova: ${S.acq.length} acquisizioni, ${S.stabili.length} civici`:"Ora stai usando l'archivio vero"}</small></span></label>
       ${S.test?`<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" type="button" data-seed>Carica dati di esempio</button><span id="clrZone"><button class="btn danger" type="button" data-askclr>Svuota archivio di prova</button></span></div>`:""}
       </fieldset>
-      <fieldset class="card"><legend>Account</legend><p class="hint">Hai fatto l'accesso come <b>${esc(window.__userEmail?window.__userEmail():"")}</b>.</p>
+      <fieldset class="card"><legend>Account</legend><p class="hint">Hai fatto l'accesso come <b>${esc(window.__userEmail?window.__userEmail():"")}</b>${S.me?` · ${esc(S.me)}, ${esc(RUOLI[S.ruolo]||S.ruolo)}`:""}.</p>
       <button class="btn sec" type="button" data-logout>Esci dall'account</button></fieldset>`);
   }
   else if(SH.type==="tratto"){html=sheetTratto()}
@@ -1047,6 +1110,8 @@ async function saveAcq(){
   body.stabile=chiave(body);
   body.agenteSegue=(SH.id&&val("f-segue"))||body.agente;
   Object.assign(body,{appTipo:ap.appTipo,appOra:ap.appOra,appAvviso:ap.appAvviso});
+  if(!SH.id&&body.telefono){const dp=doppione(body.telefono,null);
+    if(dp&&SH.dupOk!==body.telefono){SH.dupOk=body.telefono;toast(`Attenzione: questo numero è già presente${dp.nome?" ("+dp.nome+")":""}${dp.chi?", seguito da "+dp.chi:""}. Se vuoi inserirlo comunque premi di nuovo Salva.`);return}}
   if(!body.agente){toast("Scegli l'agente");return}
   body.ignoto=!!(document.getElementById("f-ignoto")||{}).checked;
   if(body.ignoto){body.nome="";body.telefono="";body.email="";
@@ -1081,7 +1146,7 @@ async function addHist(){
   if(!nota&&es===a.esito&&rich===(a.richiama||"")&&pr===(a.pratica||"Aperta")&&inv===(a.cosaInviare||"")){toast("Scrivi cosa è successo o cambia l'esito");return}
   if(needsRich(es)&&!rich&&pr==="Aperta"){toast("Con questo esito serve la data del promemoria");return}
   const chi=val("h-chi")||S.me||segue(a);
-  if(chi&&chi!==segue(a)&&SH.hSegue==null){
+  if(chi&&chi!==segue(a)&&!isSegr(chi)&&SH.hSegue==null){
     const b=document.getElementById("h-segueBox");
     if(b){b.innerHTML=`<div class="confirm" style="flex-direction:column;align-items:stretch;gap:8px"><span>Da ora <b>${esc(chi)}</b> segue questa acquisizione e riceve i promemoria al posto di <b>${esc(segue(a)||"nessuno")}</b>?</span>
       <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" data-hsegue="si">Sì, cambia agente</button><button class="btn sec" type="button" data-hsegue="no">No, registra solo l'azione</button></span></div>`;b.scrollIntoView({block:"center"})}
@@ -1090,7 +1155,7 @@ async function addHist(){
   const now=new Date().toISOString();
   const storico=(a.storico||[]).concat([{rid:rid(),data:now,tipo:val("h-tipo")||"Altro",agente:chi||"",esito:es,nota,prom:rich,pratica:pr}]).slice(-300);
   const upd={storico,esito:es,richiama:rich,cosaInviare:inv,pratica:pr,ultimaAzione:now,appTipo:ap.appTipo,appOra:ap.appOra,appAvviso:ap.appAvviso,aggDa:"app"};
-  const cambia=SH.hSegue===true&&chi&&chi!==segue(a); if(cambia)upd.agenteSegue=chi;
+  const cambia=SH.hSegue===true&&chi&&chi!==segue(a)&&!isSegr(chi); if(cambia)upd.agenteSegue=chi;
   if(await save(S.db.collection(C("acquisizioni")).doc(a.id),upd,true)){
     SH.newEsito=null;SH.newRich=null;SH.newInv=null;SH.newPrat=null;SH.newTipo=null;SH.newChi=null;SH.hSegue=null;SH.newAppTipo=null;SH.newAvv=null;drawSheet();toast(cambia?`Attività registrata: ora segue ${chi}`:"Attività registrata")}
   else SH.hSegue=null;
@@ -1142,7 +1207,7 @@ function openCiv(citta,zona,via,civ){
   if(st)openSheet({type:"stab",id:st.id,draft:JSON.parse(JSON.stringify(st))});
   else openSheet({type:"stab",id:null,draft:{citta,zona,via:cap(via),civico:civN(civ),agente:S.me,mercato:[]}});
 }
-function newAcqDraft(x){return Object.assign({esito:esText(1),richiama:todayISO(1),agente:S.me,pratica:"Aperta"},x||{})}
+function newAcqDraft(x){return Object.assign({esito:esText(1),richiama:todayISO(1),agente:isSegr(S.me)?"":S.me,pratica:"Aperta"},x||{})}
 
 /* ---------- giri in zona: mappa delle strade e statistiche per zona ---------- */
 /* Le strade arrivano da OpenStreetMap, divise in tratti da incrocio a incrocio.
@@ -1730,7 +1795,7 @@ document.addEventListener("click",e=>{
   if(d.civ!=null){const nm=curNames();openCiv(nm[0],nm[1],nm[2],d.civ);return}
   if(d.newciv!=null){const nm=curNames();openSheet({type:"stab",id:null,draft:{citta:nm[0],zona:nm[1],via:nm[2],agente:S.me,mercato:[]}});return}
   if(d.close!=null){ if(SH&&SH.type==="acqForm"&&SH.id){openSheet({type:"acqView",id:SH.id})} else closeSheet(); return}
-  if(d.me!=null){S.me=d.me;lsSet("riz-me",d.me);if(S.filtro==="mie"&&!S.me)S.filtro="tutti";closeSheet();render();return}
+  if(d.vista!=null){S.vista=d.vista==="*"?"":d.vista;lsSet("riz-vista",d.vista);closeSheet();render();return}
   if(d.saveacq!=null){saveAcq();return}
   if(d.savestab!=null){saveStab();return}
   if(d.addhist!=null){addHist();return}
