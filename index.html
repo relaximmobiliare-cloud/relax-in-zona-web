@@ -13,7 +13,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
-<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}.chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:600}.chk input{width:22px;height:22px}
+.rob{background:var(--e1-bg);color:var(--e1);border-radius:10px;padding:10px 12px;font-weight:700}
+</style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -450,6 +452,115 @@ function doppione(tel,id){
   const mioCid=id?(S.acq.find(a=>a.id===id)||{}).cid:null;
   const v=((S.indice&&S.indice.voci)||[]).find(x=>x.h===h&&(!mioCid||x.c!==mioCid));
   return v?{chi:v.s||"",nome:""}:null;
+}
+/* ---------- tappa 2: permessi e condivisioni ---------- */
+const isAdmin=()=>S.ruolo==="amministratore";
+const condOf=a=>Array.isArray(a.condivisi)?a.condivisi:[];
+const modOf=a=>Array.isArray(a.modificano)?a.modificano:[];
+function propria(a){
+  if(!S.me)return false;
+  if(a.agente===S.me||a.agenteSegue===S.me)return true;
+  const sup=S.ruolo==="manager"?(S.sup||[]):[];
+  return sup.includes(a.agente)||sup.includes(a.agenteSegue);
+}
+function puoModificare(a){return vedeTutto()||propria(a)||modOf(a).includes(S.me)}
+function soloVisione(a){return !puoModificare(a)}
+/* utenti a cui si può condividere un'acquisizione: manager e agenti che non la vedono già per conto loro */
+function destinatari(a){
+  const u=(S.perm&&S.perm.utenti)||{};
+  const out=[];
+  Object.keys(u).forEach(e=>{const x=u[e];if(!x||!x.nome)return;
+    if(x.ruolo!=="manager"&&x.ruolo!=="agente")return;
+    if(x.nome===a.agente||x.nome===a.agenteSegue)return;
+    if(!out.includes(x.nome))out.push(x.nome)});
+  return out.sort((p,q)=>p.localeCompare(q,"it"));
+}
+function livello(a,n){return modOf(a).includes(n)?"m":condOf(a).includes(n)?"v":"n"}
+function condTesto(a){
+  const c=condOf(a);if(!c.length)return"";
+  return c.map(n=>n+(modOf(a).includes(n)?" (vede e modifica)":" (solo vede)")).join(", ");
+}
+function condBlock(a){
+  if(!isAdmin())return"";
+  const ds=destinatari(a);
+  if(!ds.length)return"";
+  return `<fieldset class="card"><legend>Condividi questa acquisizione</legend>
+    <p class="hint">Chi acquisisce o segue il cliente la vede già. Qui scegli chi altro può vederla.</p>
+    ${ds.map(n=>{const l=livello(a,n);return `<div class="f"><span class="lab">${esc(n)}</span><div class="seg">
+      <button type="button" data-cond="${esc(n)}|n" aria-pressed="${l==="n"}">No</button>
+      <button type="button" data-cond="${esc(n)}|v" aria-pressed="${l==="v"}">Solo vede</button>
+      <button type="button" data-cond="${esc(n)}|m" aria-pressed="${l==="m"}">Vede e modifica</button></div></div>`}).join("")}
+  </fieldset>`;
+}
+async function setCond(nome,liv){
+  const a=S.acq.find(x=>x.id===SH.id);if(!a||!isAdmin())return;
+  let c=condOf(a).filter(n=>n!==nome),m=modOf(a).filter(n=>n!==nome);
+  if(liv==="v"||liv==="m")c.push(nome);
+  if(liv==="m")m.push(nome);
+  if(await save(S.db.collection(C("acquisizioni")).doc(a.id),{condivisi:c,modificano:m},true)){
+    a.condivisi=c;a.modificano=m;drawSheet(true);
+    toast(liv==="n"?`${nome} non la vede più`:liv==="v"?`Condivisa con ${nome} in sola visione`:`Condivisa con ${nome}: può anche modificarla`);
+  }
+}
+/* ---- pagina Permessi (solo amministratore) ---- */
+function permBozza(){
+  const u=(S.perm&&S.perm.utenti)||PERMESSI_BASE.utenti;
+  return Object.keys(u).sort((p,q)=>String(u[p].nome).localeCompare(String(u[q].nome),"it"))
+    .map(e=>({email:e,nome:u[e].nome||"",ruolo:u[e].ruolo||"agente",sup:Array.isArray(u[e].supervisiona)?u[e].supervisiona.slice():[]}));
+}
+function permRaccogli(){
+  if(!SH||!SH.pd)return;
+  SH.pd.forEach((x,i)=>{
+    const n=document.getElementById("pn-"+i),r=document.getElementById("pr-"+i);
+    if(n)x.nome=n.value.trim();
+    if(r)x.ruolo=r.value;
+    const box=document.querySelectorAll(`[data-psup="${i}"]`);
+    if(box.length)x.sup=[...box].filter(b=>b.checked).map(b=>b.value);
+  });
+  const ne=document.getElementById("pnew-e"),nn=document.getElementById("pnew-n"),nr=document.getElementById("pnew-r");
+  SH.pnew={e:ne?ne.value:"",n:nn?nn.value:"",r:nr?nr.value:"agente"};
+}
+function permHtml(){
+  const pd=SH.pd, io=mioEmail();
+  const agentiDi=x=>pd.filter(y=>y!==x&&y.nome&&(y.ruolo==="agente"||y.ruolo==="manager")).map(y=>y.nome);
+  const ruoloSel=(id,v,dis)=>`<select id="${id}"${dis?" disabled":""}>${Object.keys(RUOLI).map(k=>`<option value="${k}"${k===v?" selected":""}>${RUOLI[k]}</option>`).join("")}</select>`;
+  const condivise=S.acq.filter(a=>condOf(a).length).sort((p,q)=>String(p.nome||"").localeCompare(String(q.nome||""),"it"));
+  const nw=SH.pnew||{e:"",n:"",r:"agente"};
+  return `<p class="hint">Amministratore e Segreteria vedono tutte le acquisizioni. Un manager vede le proprie e quelle degli agenti che supervisiona. Un agente vede solo le proprie e quelle condivise con lui.</p>
+  ${pd.map((x,i)=>`<fieldset class="card"><legend>${esc(x.nome||x.email)}</legend>
+    <p class="hint" style="margin:0 0 8px">${esc(x.email)}</p>
+    <div class="f"><label for="pn-${i}">Nome (uguale a quello del gestionale)</label><input id="pn-${i}" value="${esc(x.nome)}"${x.email===io?" readonly":""}></div>
+    <div class="f"><label for="pr-${i}">Ruolo</label>${ruoloSel("pr-"+i,x.ruolo,x.email===io)}</div>
+    ${x.ruolo==="manager"?`<span class="lab">Supervisiona (vede tutti i loro clienti)</span>
+      ${agentiDi(x).length?agentiDi(x).map(n=>`<label class="chk"><input type="checkbox" data-psup="${i}" value="${esc(n)}"${x.sup.includes(n)?" checked":""}> ${esc(n)}</label>`).join(""):`<p class="hint">Nessun agente da scegliere.</p>`}`:""}
+    ${x.email!==io?`<button class="btn danger" type="button" data-pdel="${i}" style="margin-top:8px">Togli questo account</button>`:""}
+  </fieldset>`).join("")}
+  <fieldset class="card"><legend>Aggiungi un account</legend>
+    <p class="hint">Prima crea l'account su Firebase (Authentication) e aggiungi il nome tra gli agenti del gestionale (foglio Liste).</p>
+    <div class="f"><label for="pnew-e">Email</label><input id="pnew-e" type="email" inputmode="email" value="${esc(nw.e)}"></div>
+    <div class="f"><label for="pnew-n">Nome</label><input id="pnew-n" value="${esc(nw.n)}"></div>
+    <div class="f"><label for="pnew-r">Ruolo</label>${ruoloSel("pnew-r",nw.r,false)}</div>
+    <button class="btn sec" type="button" data-padd>Aggiungi all'elenco</button>
+  </fieldset>
+  <div><div class="grow" style="margin-bottom:8px"><span class="tag">Acquisizioni condivise</span><span class="count">${condivise.length}</span></div>
+  ${condivise.length?`<div class="list">${condivise.map(a=>`<button class="linkrow" type="button" data-open-acq="${esc(a.id)}"><span><b>${esc(a.nome||"Cliente non noto")}</b><br><small class="hint">${esc(condTesto(a))}</small></span><span class="chev">›</span></button>`).join("")}</div>`
+   :`<p class="hint">Nessuna. Per condividere, apri un'acquisizione e usa il riquadro "Condividi questa acquisizione".</p>`}</div>`;
+}
+async function permSalva(){
+  permRaccogli();
+  const io=mioEmail(), utenti={};
+  const nomi=new Set();
+  for(const x of SH.pd){
+    if(!x.nome){toast("Ogni account deve avere un nome");return}
+    if(nomi.has(key(x.nome))){toast(`Il nome ${x.nome} è usato due volte`);return}
+    nomi.add(key(x.nome));
+    const o={nome:x.nome,ruolo:x.email===io?"amministratore":x.ruolo};
+    if(o.ruolo==="manager")o.supervisiona=x.sup.filter(n=>n!==x.nome);
+    utenti[x.email]=o;
+  }
+  if(!utenti[io]){toast("Non puoi togliere il tuo account");return}
+  try{await window.__wt(S.db.doc("impostazioni/permessi").set({utenti,aggiornato:new Date().toISOString()}));closeSheet();toast("Permessi salvati")}
+  catch(e){toast("Salvataggio non riuscito: "+(e&&e.code==="permission-denied"?"solo l'amministratore può cambiare i permessi":"riprova"))}
 }
 function dueList(){const t=todayISO();const mine=a=>vedoPer(a);return S.acq.filter(a=>attiva(a)&&mine(a)&&needsRich(a.esito)&&a.richiama&&a.richiama<=t)}
 const isIdle = a => attiva(a)&&esNum(a.esito)!==4&&esNum(a.esito)!==6&&idleDays(a)>IDLE_DAYS;
@@ -974,13 +1085,14 @@ function drawSheet(soft){
         ${a.note?`<dt>Note</dt><dd>${esc(a.note)}</dd>`:""}
         ${a.origine?`<dt>Origine</dt><dd>${esc(a.origine)}</dd>`:""}
         ${a.agente?`<dt>Acquisita da</dt><dd>${esc(a.agente)}</dd>`:""}<dt>Segue</dt><dd><b>${esc(segue(a)||"-")}</b> <span class="hint">(riceve i promemoria)</span></dd>
+        ${condOf(a).length&&(isAdmin()||vedeTutto())?`<dt>Condivisa con</dt><dd>${esc(condTesto(a))}</dd>`:""}${soloVisione(a)?`<dt>Accesso</dt><dd>Solo visione (condivisa con te)</dd>`:""}
         <dt>Inserito</dt><dd>${fmtD(a.creato)}</dd>
         <dt>Ultima azione</dt><dd>${fmtD(lastAct(a))}</dd>
       </dl>
       ${fotoStrip(a.foto)}
       ${chiave(a)?`<button class="linkrow" type="button" data-gociv="1"><span>${esc(addrOf(a))}</span><span class="chev">›</span></button>`:(addrOf(a)?`<p class="hint">${esc(addrOf(a))}</p>`:"")}
     </div>
-    <fieldset class="card"><legend>Registra attività</legend>
+    ${soloVisione(a)?`<p class="rob">Acquisizione condivisa con te in sola visione: non puoi registrare attività né modificarla.</p>`:`<fieldset class="card"><legend>Registra attività</legend>
       <div class="f"><label for="h-chi">Chi l'ha fatta</label>${selectOf("h-chi",[...new Set(S.L.agenti.concat(S.me?[S.me]:[]))],SH.newChi||S.me||segue(a))}</div>
       <div class="f"><label for="h-tipo">Tipo di azione</label>${selectOf("h-tipo",S.L.tipiAzione,SH.newTipo||S.L.tipiAzione[0])}</div>
       <div class="f"><label for="h-nota">Cosa è successo</label><textarea id="h-nota" placeholder="Es. chiamato, vuole valutazione a novembre"></textarea></div>
@@ -990,10 +1102,11 @@ function drawSheet(soft){
       <div class="f"><label for="h-pratica">Pratica</label>${selectOf("h-pratica",S.L.pratiche,SH.newPrat||a.pratica||"Aperta")}</div>
       <div id="h-segueBox"></div>
       <button class="btn pri" type="button" data-addhist>Registra</button>
-    </fieldset>
+    </fieldset>`}
+    ${condBlock(a)}
     <div><div class="grow" style="margin-bottom:8px"><span class="tag">Storico</span><span class="count">${st.length}</span></div>
-    ${st.length?`<ul class="hist">${st.map(s=>`<li><div class="d">${fmtD(s.data)}${s.tipo?" · "+esc(s.tipo):""}${s.agente?" · "+esc(s.agente):""}${s.esito?" · "+esc(esShort(s.esito)):""}${s.prom?" · promemoria "+fmtD(s.prom):""}</div><div>${esc(s.nota||"")}</div>${s.rid?`<span id="hd-${esc(s.rid)}"><button class="x" type="button" data-hdel="${esc(s.rid)}" style="padding-left:0">Elimina azione</button></span>`:""}</li>`).join("")}</ul>`:`<p class="hint">Nessuna attività registrata.</p>`}</div>`,
-    `<button class="btn sec" type="button" data-editacq style="flex:1">Modifica dati</button>`);
+    ${st.length?`<ul class="hist">${st.map(s=>`<li><div class="d">${fmtD(s.data)}${s.tipo?" · "+esc(s.tipo):""}${s.agente?" · "+esc(s.agente):""}${s.esito?" · "+esc(esShort(s.esito)):""}${s.prom?" · promemoria "+fmtD(s.prom):""}</div><div>${esc(s.nota||"")}</div>${s.rid&&!soloVisione(a)?`<span id="hd-${esc(s.rid)}"><button class="x" type="button" data-hdel="${esc(s.rid)}" style="padding-left:0">Elimina azione</button></span>`:""}</li>`).join("")}</ul>`:`<p class="hint">Nessuna attività registrata.</p>`}</div>`,
+    soloVisione(a)?"":`<button class="btn sec" type="button" data-editacq style="flex:1">Modifica dati</button>`);
   }
   else if(SH.type==="stab"){
     const s=SH.draft; const isNew=!SH.id; s.mercato=s.mercato||[];
@@ -1024,6 +1137,10 @@ function drawSheet(soft){
     ${!isNew?`<div id="delZone"><button class="btn danger" type="button" data-askdel>Elimina scheda</button></div>`:""}`,
     `<button class="btn pri" type="button" data-savestab>${isNew?"Salva civico":"Salva scheda"}</button>`);
   }
+  else if(SH.type==="perm"){
+    if(!SH.pd)SH.pd=permBozza(); else if(!SH.noRacc&&document.getElementById("pnew-e"))permRaccogli(); SH.noRacc=false;
+    html=shell("Permessi",permHtml(),`<button class="btn pri" type="button" data-psave style="flex:1">Salva permessi</button>`);
+  }
   else if(SH.type==="avviso"){
     const due=dueList().sort((x,y)=>x.richiama.localeCompare(y.richiama));
     html=shell("Da richiamare oggi",`<div class="banner" style="background:var(--e1-bg);color:var(--e1)">${S.me?esc(S.me)+", hai":"In agenzia ci sono"} ${due.length} client${due.length===1?"e":"i"} da richiamare oggi o in ritardo.</div>
@@ -1033,7 +1150,8 @@ function drawSheet(soft){
   else if(SH.type==="who"){
     const vis=nomiVisibili();
     html=shell(S.me?esc(S.me):"Account",`${S.me?`<p>Sei entrato come <b>${esc(S.me)}</b> · ${esc(RUOLI[S.ruolo]||S.ruolo)}<br><small class="hint">${esc(mioEmail())}</small></p>`:`<p class="hint">Questo account (${esc(mioEmail())}) non è ancora abilitato. Chiedi all'amministratore di aggiungerlo.</p>`}
-      ${vis.length>1||vedeTutto()?`<span class="lab">Vedi nella pagina Oggi le attività di</span><div class="seg esiti">${vis.map(n=>`<button type="button" data-vista="${esc(n)}" aria-pressed="${S.vista===n}">${esc(n)}</button>`).join("")}${vedeTutto()?`<button type="button" data-vista="*" aria-pressed="${!S.vista}">Tutti gli agenti</button>`:""}</div>`:""}`);
+      ${vis.length>1||vedeTutto()?`<span class="lab">Vedi nella pagina Oggi le attività di</span><div class="seg esiti">${vis.map(n=>`<button type="button" data-vista="${esc(n)}" aria-pressed="${S.vista===n}">${esc(n)}</button>`).join("")}${vedeTutto()?`<button type="button" data-vista="*" aria-pressed="${!S.vista}">Tutti gli agenti</button>`:""}</div>`:""}`,
+      isAdmin()?`<button class="btn pri" type="button" data-permopen style="flex:1">Permessi e condivisioni</button>`:"");
   }
   else if(SH.type==="more"){
     html=shell("Altro",`
@@ -1798,8 +1916,17 @@ document.addEventListener("click",e=>{
   if(d.vista!=null){S.vista=d.vista==="*"?"":d.vista;lsSet("riz-vista",d.vista);closeSheet();render();return}
   if(d.saveacq!=null){saveAcq();return}
   if(d.savestab!=null){saveStab();return}
-  if(d.addhist!=null){addHist();return}
-  if(d.editacq!=null){const a=S.acq.find(x=>x.id===SH.id);if(a)openSheet({type:"acqForm",id:a.id,draft:Object.assign({},a)});return}
+  if(d.cond!=null){const p=d.cond.split("|");setCond(p[0],p[1]);return}
+  if(d.permopen!=null){if(isAdmin())openSheet({type:"perm"});return}
+  if(d.padd!=null){permRaccogli();const nw=SH.pnew||{};const em=String(nw.e||"").trim().toLowerCase(),nm=String(nw.n||"").trim();
+    if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em)){toast("Scrivi un'email valida");return}
+    if(!nm){toast("Scrivi il nome");return}
+    if(SH.pd.some(x=>x.email===em)){toast("Questa email è già nell'elenco");return}
+    SH.pd.push({email:em,nome:nm,ruolo:nw.r||"agente",sup:[]});["pnew-e","pnew-n"].forEach(i=>{const el=document.getElementById(i);if(el)el.value=""});drawSheet(true);toast("Aggiunto: ricordati di premere Salva permessi");return}
+  if(d.pdel!=null){permRaccogli();const x=SH.pd[+d.pdel];if(x&&x.email!==mioEmail()){SH.pd.splice(+d.pdel,1);SH.noRacc=true;drawSheet(true);toast(`${x.nome||x.email} tolto: premi Salva permessi per confermare`)}return}
+  if(d.psave!=null){permSalva();return}
+  if(d.addhist!=null){const a0=S.acq.find(x=>x.id===SH.id);if(a0&&soloVisione(a0)){toast("Hai questa acquisizione in sola visione");return}addHist();return}
+  if(d.editacq!=null){const a=S.acq.find(x=>x.id===SH.id);if(a&&soloVisione(a)){toast("Hai questa acquisizione in sola visione");return}if(a)openSheet({type:"acqForm",id:a.id,draft:Object.assign({},a)});return}
   if(d.gociv!=null){const a=S.acq.find(x=>x.id===SH.id);if(!a)return;S.path=[key(a.citta),key(a.zona),key(cap(a.via))];S.tab="zone";S.zq="";lsSet("riz-tab","zone");closeSheet();render();openCiv(a.citta,a.zona,a.via,a.civico);return}
   if(d.acqhere!=null){const s=collectStab();openSheet({type:"acqForm",id:null,draft:newAcqDraft({citta:s.citta,zona:s.zona,via:s.via,civico:s.civico,agente:s.agente||S.me})});return}
   if(d.mkadd!=null){collectStab();SH.draft.mercato.push({mid:rid(),contratto:"",tipoImm:"Appartamento",gestore:""});drawSheet(true);const last=document.querySelectorAll(".mk");if(last.length)last[last.length-1].scrollIntoView({block:"center"});return}
@@ -1840,6 +1967,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const id=e.target.id;
   if(e.target.dataset&&e.target.dataset.gag!=null){S.ga=e.target.value;render();return}
+  if(/^pr-\d+$/.test(id)&&SH&&SH.type==="perm"){permRaccogli();drawSheet(true);return}
   if(id==="h-chi"&&SH){SH.newChi=e.target.value;SH.hSegue=null;const b=document.getElementById("h-segueBox");if(b)b.innerHTML="";return}
   if(id==="g-zsel"&&S.zdraft){S.zdraft={nome:e.target.value,punti:[]};giriPanel();giriZonePaint();return}
   if(id==="m-test"){setTest(e.target.checked);drawSheet(true);toast(e.target.checked?"Modalità prova attiva":"Sei tornato all'archivio vero");return}
