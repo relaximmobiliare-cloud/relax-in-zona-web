@@ -417,10 +417,10 @@ const PERMESSI_BASE={utenti:{
   "p.melino@relaximmobiliare.it":{nome:"Pasquale",ruolo:"amministratore"},
   "m.nuzzachi@relaximmobiliare.it":{nome:"Marco",ruolo:"manager",supervisiona:[]},
   "emanuelatrotta15@gmail.com":{nome:"Emanuela",ruolo:"agente"},
-  "antoniodippolito0@gmail.com":{nome:"Antonio",ruolo:"agente"},
+  "antoniodippolito0@gmail.com":{nome:"Antonio",ruolo:"online"},
   "relaximmobiliare@gmail.com":{nome:"Segreteria",ruolo:"segreteria"}
 }};
-const RUOLI={amministratore:"Amministratore",manager:"Manager",agente:"Agente",segreteria:"Segreteria"};
+const RUOLI={amministratore:"Amministratore",manager:"Manager",agente:"Agente",online:"Online",segreteria:"Segreteria"};
 const isSegr=n=>key(n||"")==="segreteria";
 const agentiVeri=()=>S.L.agenti.filter(n=>!isSegr(n));
 const mioEmail=()=>String(window.__userEmail?window.__userEmail():"").trim().toLowerCase();
@@ -470,7 +470,7 @@ function destinatari(a){
   const u=(S.perm&&S.perm.utenti)||{};
   const out=[];
   Object.keys(u).forEach(e=>{const x=u[e];if(!x||!x.nome)return;
-    if(x.ruolo!=="manager"&&x.ruolo!=="agente")return;
+    if(!["manager","agente","online"].includes(x.ruolo))return;
     if(x.nome===a.agente||x.nome===a.agenteSegue)return;
     if(!out.includes(x.nome))out.push(x.nome)});
   return out.sort((p,q)=>p.localeCompare(q,"it"));
@@ -522,11 +522,11 @@ function permRaccogli(){
 }
 function permHtml(){
   const pd=SH.pd, io=mioEmail();
-  const agentiDi=x=>pd.filter(y=>y!==x&&y.nome&&(y.ruolo==="agente"||y.ruolo==="manager")).map(y=>y.nome);
+  const agentiDi=x=>pd.filter(y=>y!==x&&y.nome&&["agente","online","manager"].includes(y.ruolo)).map(y=>y.nome);
   const ruoloSel=(id,v,dis)=>`<select id="${id}"${dis?" disabled":""}>${Object.keys(RUOLI).map(k=>`<option value="${k}"${k===v?" selected":""}>${RUOLI[k]}</option>`).join("")}</select>`;
   const condivise=S.acq.filter(a=>condOf(a).length).sort((p,q)=>String(p.nome||"").localeCompare(String(q.nome||""),"it"));
   const nw=SH.pnew||{e:"",n:"",r:"agente"};
-  return `<p class="hint">Amministratore e Segreteria vedono tutte le acquisizioni. Un manager vede le proprie e quelle degli agenti che supervisiona. Un agente vede solo le proprie e quelle condivise con lui.</p>
+  return `<p class="hint">Amministratore e Segreteria vedono tutte le acquisizioni. Un manager vede le proprie e quelle degli agenti che supervisiona. Un agente o un Online vede solo le proprie e quelle condivise con lui.</p>
   ${pd.map((x,i)=>`<fieldset class="card"><legend>${esc(x.nome||x.email)}</legend>
     <p class="hint" style="margin:0 0 8px">${esc(x.email)}</p>
     <div class="f"><label for="pn-${i}">Nome (uguale a quello del gestionale)</label><input id="pn-${i}" value="${esc(x.nome)}"${x.email===io?" readonly":""}></div>
